@@ -32,6 +32,7 @@ import { generateRequestyClaudeMessage } from '../core/requesty-claude.js';
 
 import {
   DEFAULTS,
+  REQUESTY_ROUTE_IDS,
   getNoteUiVisibility,
   listBedrockModelOptions,
   listNoteModeOptions,
@@ -86,110 +87,110 @@ const REQUESTY_EU_CHAT_COMPLETIONS_URL =
 
 const REQUESTY_VARIANTS = {
   "claude-opus-5-5": {
-    requestyModelId: "bedrock/claude-opus-5-5@eu-north-1",
+    requestyModelId: REQUESTY_ROUTE_IDS["claude-opus-5-5"],
     pricingModelId: "claude-opus-5-5",
     reasoningSelector: "dedicated"
   },
   "claude-sonnet-5-5": {
-    requestyModelId: "vertex/claude-sonnet-5-5@eu",
+    requestyModelId: REQUESTY_ROUTE_IDS["claude-sonnet-5-5"],
     pricingModelId: "claude-sonnet-5-5"
   },
   "claude-haiku-5-5": {
-    requestyModelId: "bedrock/claude-haiku-5-5@eu-north-1",
+    requestyModelId: REQUESTY_ROUTE_IDS["claude-haiku-5-5"],
     pricingModelId: "claude-haiku-5-5",
     reasoningSelector: "dedicated",
     messagesApi: true
   },
   "gpt-6-luna": {
-    requestyModelId: "azure/gpt-6-luna@swedencentral",
+    requestyModelId: REQUESTY_ROUTE_IDS["gpt-6-luna"],
     pricingModelId: "gpt-6-luna",
     reasoningSelector: "dedicated",
     sendNoneReasoning: true
   },
   "gpt-6.2-sol": {
-    requestyModelId: "azure/gpt-6.2-sol@swedencentral",
+    requestyModelId: REQUESTY_ROUTE_IDS["gpt-6.2-sol"],
     pricingModelId: "gpt-6.2-sol",
     reasoningSelector: "dedicated"
   },
   "gpt-6.1-terra": {
-    requestyModelId: "azure/gpt-6.1-terra@swedencentral",
+    requestyModelId: REQUESTY_ROUTE_IDS["gpt-6.1-terra"],
     pricingModelId: "gpt-6.1-terra",
     reasoningSelector: "dedicated",
     sendNoneReasoning: true
   },
   "gpt-5.5": {
-    requestyModelId: "azure/gpt-5.5@swedencentral",
+    requestyModelId: REQUESTY_ROUTE_IDS["gpt-5.5"],
     pricingModelId: "gpt-5.5"
   },
   "gpt-5-nano": {
-    requestyModelId: "azure/gpt-5-nano@swedencentral",
+    requestyModelId: REQUESTY_ROUTE_IDS["gpt-5-nano"],
     pricingModelId: "gpt-5-nano",
     reasoningSelector: "dedicated"
   },
   "gpt-5.6-luna": {
-    requestyModelId: "azure/gpt-5.6-luna@swedencentral",
+    requestyModelId: REQUESTY_ROUTE_IDS["gpt-5.6-luna"],
     pricingModelId: "gpt-5.6-luna",
     reasoningSelector: "dedicated"
   },
   "gpt-5.6-terra": {
-    requestyModelId: "azure/gpt-5.6-terra@swedencentral",
+    requestyModelId: REQUESTY_ROUTE_IDS["gpt-5.6-terra"],
     pricingModelId: "gpt-5.6-terra",
     reasoningSelector: "dedicated"
   },
   "gpt-5.6-sol": {
-    requestyModelId: "azure/gpt-5.6-sol@swedencentral",
+    requestyModelId: REQUESTY_ROUTE_IDS["gpt-5.6-sol"],
     pricingModelId: "gpt-5.6-sol",
     reasoningSelector: "dedicated"
   },
   "gemini-4-neon": {
-    requestyModelId: "vertex/gemini-4-neon@eu",
+    requestyModelId: REQUESTY_ROUTE_IDS["gemini-4-neon"],
     pricingModelId: "gemini-4-neon",
     reasoningSelector: "dedicated"
   },
   "gemini-4-argon": {
-    requestyModelId: "vertex/gemini-4-argon@eu",
+    requestyModelId: REQUESTY_ROUTE_IDS["gemini-4-argon"],
     pricingModelId: "gemini-4-argon",
     reasoningSelector: "dedicated"
   },
   "gemini-4-carbon": {
-    requestyModelId: "vertex/gemini-4-carbon@eu",
+    requestyModelId: REQUESTY_ROUTE_IDS["gemini-4-carbon"],
     pricingModelId: "gemini-4-carbon",
     reasoningSelector: "dedicated"
   },
   "gemini-4-hydrogen": {
-    requestyModelId: "vertex/gemini-4-hydrogen@eu",
+    requestyModelId: REQUESTY_ROUTE_IDS["gemini-4-hydrogen"],
     pricingModelId: "gemini-4-hydrogen",
     reasoningSelector: "dedicated"
   },
   "gemini-3.8-flash": {
-    requestyModelId: "vertex/gemini-3.8-flash@eu",
+    requestyModelId: REQUESTY_ROUTE_IDS["gemini-3.8-flash"],
     pricingModelId: "gemini-3.8-flash",
     reasoningSelector: "dedicated"
   },
   "deepseek-v4-pro-0813": {
-    requestyModelId: "tensorx/deepseek-v4-pro-0813",
+    requestyModelId: REQUESTY_ROUTE_IDS["deepseek-v4-pro-0813"],
     pricingModelId: "deepseek-v4-pro-0813",
     reasoningSelector: "dedicated",
     sendNoneReasoning: true
   },
   "deepseek-v4.1-flash": {
-    requestyModelId: "sference/deepseek-v4.1-flash",
+    requestyModelId: REQUESTY_ROUTE_IDS["deepseek-v4.1-flash"],
     pricingModelId: "deepseek-v4.1-flash",
     reasoningSelector: "dedicated",
     sendNoneReasoning: true
   },
   "glm-5.3-flash": {
-    requestyModelId: "melious/glm-5.3-flash",
+    requestyModelId: REQUESTY_ROUTE_IDS["glm-5.3-flash"],
     pricingModelId: "glm-5.3-flash",
     reasoningSelector: "provider-default"
   },
   "kimi-k3": {
-    requestyModelId: "nebius/kimi-k3",
+    requestyModelId: REQUESTY_ROUTE_IDS["kimi-k3"],
     pricingModelId: "kimi-k3",
     reasoningSelector: "dedicated"
   },
   "mistral-large-4": {
-    requestyModelId: "mistral/mistral-large-4",
+    requestyModelId: REQUESTY_ROUTE_IDS["mistral-large-4"],
     pricingModelId: "mistral-large-4",
     reasoningSelector: "dedicated",
     sendNoneReasoning: true

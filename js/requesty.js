@@ -61,6 +61,7 @@ import {
   streamChatCompletionsSse
 } from "./core/note-runner.js";
 import {
+  REQUESTY_ROUTE_IDS,
   getDefaultRequestyReasoning,
   normalizeRequestyModel,
   normalizeRequestyNanoReasoning,
@@ -87,19 +88,19 @@ const VARIANTS = Object.freeze({
   "claude-opus-5-5": {
     // AWS Bedrock, EU (Stockholm region). Opus 5.5 always reasons; the app
     // intentionally exposes only low | medium | high and defaults to low.
-    requestyModelId: "bedrock/claude-opus-5-5@eu-north-1",
+    requestyModelId: REQUESTY_ROUTE_IDS["claude-opus-5-5"],
     pricingModelId: "claude-opus-5-5",
     reasoningSelector: "dedicated"
   },
   "claude-sonnet-5-5": {
     // Google Vertex AI, EU-resident deployment (GDPR). Confirmed model id
     // on Requesty: vertex/claude-sonnet-5-5@eu.
-    requestyModelId: "vertex/claude-sonnet-5-5@eu",
+    requestyModelId: REQUESTY_ROUTE_IDS["claude-sonnet-5-5"],
     pricingModelId: "claude-sonnet-5-5"
   },
   "claude-haiku-5-5": {
     // Stockholm Bedrock entry point; EU inference may use other EU regions.
-    requestyModelId: "bedrock/claude-haiku-5-5@eu-north-1",
+    requestyModelId: REQUESTY_ROUTE_IDS["claude-haiku-5-5"],
     pricingModelId: "claude-haiku-5-5",
     reasoningSelector: "dedicated",
     messagesApi: true
@@ -107,55 +108,55 @@ const VARIANTS = Object.freeze({
   "gpt-6-luna": {
     // Azure OpenAI, Sweden Central (EU). The app intentionally exposes only
     // none | low | medium | high and defaults to low when no choice is stored.
-    requestyModelId: "azure/gpt-6-luna@swedencentral",
+    requestyModelId: REQUESTY_ROUTE_IDS["gpt-6-luna"],
     pricingModelId: "gpt-6-luna",
     reasoningSelector: "dedicated",
     sendNoneReasoning: true
   },
   "gpt-6.2-sol": {
     // Azure OpenAI, Sweden Central (EU). Reasoning cannot be set to none.
-    requestyModelId: "azure/gpt-6.2-sol@swedencentral",
+    requestyModelId: REQUESTY_ROUTE_IDS["gpt-6.2-sol"],
     pricingModelId: "gpt-6.2-sol",
     reasoningSelector: "dedicated"
   },
   "gpt-6.1-terra": {
     // Azure OpenAI, Sweden Central (EU). The app intentionally exposes only
     // none | low | medium | high and defaults to low when no choice is stored.
-    requestyModelId: "azure/gpt-6.1-terra@swedencentral",
+    requestyModelId: REQUESTY_ROUTE_IDS["gpt-6.1-terra"],
     pricingModelId: "gpt-6.1-terra",
     reasoningSelector: "dedicated",
     sendNoneReasoning: true
   },
   "gpt-5.5": {
     // Azure OpenAI, Sweden Central (EU).
-    requestyModelId: "azure/gpt-5.5@swedencentral",
+    requestyModelId: REQUESTY_ROUTE_IDS["gpt-5.5"],
     pricingModelId: "gpt-5.5"
   },
   "gpt-5-nano": {
     // Azure OpenAI, Sweden Central (EU). GPT-5 Nano is a reasoning model whose
     // reasoning_effort values are minimal | low | medium | high (default
     // medium) — read from the dedicated #requestyNanoReasoning selector.
-    requestyModelId: "azure/gpt-5-nano@swedencentral",
+    requestyModelId: REQUESTY_ROUTE_IDS["gpt-5-nano"],
     pricingModelId: "gpt-5-nano",
     reasoningSelector: "dedicated"
   },
   "gpt-5.6-luna": {
-    requestyModelId: "azure/gpt-5.6-luna@swedencentral",
+    requestyModelId: REQUESTY_ROUTE_IDS["gpt-5.6-luna"],
     pricingModelId: "gpt-5.6-luna",
     reasoningSelector: "dedicated"
   },
   "gpt-5.6-terra": {
-    requestyModelId: "azure/gpt-5.6-terra@swedencentral",
+    requestyModelId: REQUESTY_ROUTE_IDS["gpt-5.6-terra"],
     pricingModelId: "gpt-5.6-terra",
     reasoningSelector: "dedicated"
   },
   "gpt-5.6-sol": {
-    requestyModelId: "azure/gpt-5.6-sol@swedencentral",
+    requestyModelId: REQUESTY_ROUTE_IDS["gpt-5.6-sol"],
     pricingModelId: "gpt-5.6-sol",
     reasoningSelector: "dedicated"
   },
   "gemini-4-neon": {
-    requestyModelId: "vertex/gemini-4-neon@eu",
+    requestyModelId: REQUESTY_ROUTE_IDS["gemini-4-neon"],
     pricingModelId: "gemini-4-neon",
     reasoningSelector: "dedicated"
   },
@@ -163,58 +164,58 @@ const VARIANTS = Object.freeze({
     // Google Vertex AI EU deployment. Requesty currently applies a 50%
     // endpoint discount. Low | medium | high are supported; the app defaults
     // to low through provider-registry.js.
-    requestyModelId: "vertex/gemini-4-argon@eu",
+    requestyModelId: REQUESTY_ROUTE_IDS["gemini-4-argon"],
     pricingModelId: "gemini-4-argon",
     reasoningSelector: "dedicated"
   },
   "gemini-4-carbon": {
-    requestyModelId: "vertex/gemini-4-carbon@eu",
+    requestyModelId: REQUESTY_ROUTE_IDS["gemini-4-carbon"],
     pricingModelId: "gemini-4-carbon",
     reasoningSelector: "dedicated"
   },
   "gemini-4-hydrogen": {
-    requestyModelId: "vertex/gemini-4-hydrogen@eu",
+    requestyModelId: REQUESTY_ROUTE_IDS["gemini-4-hydrogen"],
     pricingModelId: "gemini-4-hydrogen",
     reasoningSelector: "dedicated"
   },
   "gemini-3.8-flash": {
     // Google Vertex AI EU deployment. The supported reasoning levels are
     // low | medium | high. The app intentionally defaults to low.
-    requestyModelId: "vertex/gemini-3.8-flash@eu",
+    requestyModelId: REQUESTY_ROUTE_IDS["gemini-3.8-flash"],
     pricingModelId: "gemini-3.8-flash",
     reasoningSelector: "dedicated"
   },
   "deepseek-v4-pro-0813": {
     // Pinned TensorX EU deployment. The friendly UI name intentionally omits
     // the provider's 0813 snapshot suffix.
-    requestyModelId: "tensorx/deepseek-v4-pro-0813",
+    requestyModelId: REQUESTY_ROUTE_IDS["deepseek-v4-pro-0813"],
     pricingModelId: "deepseek-v4-pro-0813",
     reasoningSelector: "dedicated",
     sendNoneReasoning: true
   },
   "deepseek-v4.1-flash": {
     // Pinned Sference EU deployment.
-    requestyModelId: "sference/deepseek-v4.1-flash",
+    requestyModelId: REQUESTY_ROUTE_IDS["deepseek-v4.1-flash"],
     pricingModelId: "deepseek-v4.1-flash",
     reasoningSelector: "dedicated",
     sendNoneReasoning: true
   },
   "glm-5.3-flash": {
-    requestyModelId: "melious/glm-5.3-flash",
+    requestyModelId: REQUESTY_ROUTE_IDS["glm-5.3-flash"],
     pricingModelId: "glm-5.3-flash",
     reasoningSelector: "provider-default"
   },
   "kimi-k3": {
     // Nebius's EU-hosted endpoint. Kimi K3 always reasons and supports
     // reasoning_effort low | high | max. The app defaults to low.
-    requestyModelId: "nebius/kimi-k3",
+    requestyModelId: REQUESTY_ROUTE_IDS["kimi-k3"],
     pricingModelId: "kimi-k3",
     reasoningSelector: "dedicated"
   },
   "mistral-large-4": {
     // Pinned Mistral AI EU endpoint. Requesty currently applies a 50%
     // endpoint discount. Reasoning is none | high and defaults to none.
-    requestyModelId: "mistral/mistral-large-4",
+    requestyModelId: REQUESTY_ROUTE_IDS["mistral-large-4"],
     pricingModelId: "mistral-large-4",
     reasoningSelector: "dedicated",
     sendNoneReasoning: true

@@ -329,6 +329,31 @@ const NOTE_UI_PROVIDER_OPTIONS = [
   { value: 'requesty', label: 'Requesty' },
 ];
 
+// Exact Requesty model IDs shared by both generators, model info and Prices.
+export const REQUESTY_ROUTE_IDS = Object.freeze({
+  'claude-opus-5-5': 'bedrock/claude-opus-5-5@eu-north-1',
+  'claude-sonnet-5-5': 'vertex/claude-sonnet-5-5@eu',
+  'claude-haiku-5-5': 'bedrock/claude-haiku-5-5@eu-north-1',
+  'gpt-6-luna': 'azure/gpt-6-luna@swedencentral',
+  'gpt-6.2-sol': 'azure/gpt-6.2-sol@swedencentral',
+  'gpt-6.1-terra': 'azure/gpt-6.1-terra@swedencentral',
+  'gpt-5.5': 'azure/gpt-5.5@swedencentral',
+  'gpt-5-nano': 'azure/gpt-5-nano@swedencentral',
+  'gpt-5.6-luna': 'azure/gpt-5.6-luna@swedencentral',
+  'gpt-5.6-terra': 'azure/gpt-5.6-terra@swedencentral',
+  'gpt-5.6-sol': 'azure/gpt-5.6-sol@swedencentral',
+  'gemini-4-neon': 'vertex/gemini-4-neon@eu',
+  'gemini-4-argon': 'vertex/gemini-4-argon@eu',
+  'gemini-4-carbon': 'vertex/gemini-4-carbon@eu',
+  'gemini-4-hydrogen': 'vertex/gemini-4-hydrogen@eu',
+  'gemini-3.8-flash': 'vertex/gemini-3.8-flash@eu',
+  'deepseek-v4-pro-0813': 'tensorx/deepseek-v4-pro-0813',
+  'deepseek-v4.1-flash': 'sference/deepseek-v4.1-flash',
+  'glm-5.3-flash': 'melious/glm-5.3-flash',
+  'kimi-k3': 'nebius/kimi-k3',
+  'mistral-large-4': 'mistral/mistral-large-4',
+});
+
 const REQUESTY_MODEL_OPTIONS = [
   { value: 'claude-opus-5-5', label: 'Claude Opus 5.5' },
   { value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' },
