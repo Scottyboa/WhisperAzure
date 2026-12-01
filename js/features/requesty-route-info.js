@@ -51,8 +51,8 @@ function installRouteInfo(select) {
   const button = document.createElement("button");
   button.type = "button";
   button.id = select.id + "RouteInfo";
-  button.className = "requesty-route-trigger";
-  button.textContent = "ⓘ";
+  button.className = "help-tip requesty-route-trigger";
+  button.textContent = "?";
   button.setAttribute("aria-expanded", "false");
 
   const panel = document.createElement("div");

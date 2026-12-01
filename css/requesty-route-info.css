@@ -1,26 +1,12 @@
-.requesty-route-trigger {
-  display: inline-grid;
-  place-items: center;
+/* Keep the standard help-tip appearance while using a native button. */
+.help-tip.requesty-route-trigger {
+  box-sizing: content-box;
   flex: 0 0 auto;
-  width: 26px;
-  height: 26px;
-  margin: 0;
+  margin: 0 0 0 2px;
   padding: 0;
-  border: 1px solid #a0aab3;
-  border-radius: 50%;
-  background: #fff;
-  color: #354653;
-  font-weight: 600;
-  font-family: inherit;
-  font-size: 16px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.requesty-route-trigger:hover,
-.requesty-route-trigger[aria-expanded="true"] {
-  background: #eaf2f6;
-  color: #233944;
+  background: transparent;
+  transition: none;
+  transform: none;
 }
 
 .requesty-route-details {
