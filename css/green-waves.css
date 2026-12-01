@@ -35,6 +35,10 @@ body.transcribe-wave-background .top-bar {
   border-bottom: 1px solid rgba(48, 110, 80, .13);
 }
 
+body.transcribe-wave-background .workspace-preset-bar {
+  background-color: transparent;
+}
+
 body.transcribe-wave-background .note-history-sidebar {
   background: rgba(247, 254, 249, .64);
   border-color: rgba(48, 110, 80, .19);
