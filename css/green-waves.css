@@ -1,0 +1,58 @@
+/* Decorative stacked waves shared by the landing and recording pages. */
+body.index-wave-background,
+body.transcribe-wave-background:not(.workspace-preset-frame-body) {
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+body.index-wave-background {
+  min-height: 100vh;
+  background-color: #bdf5d2;
+  background-image: linear-gradient(rgba(255, 255, 255, .44), rgba(255, 255, 255, .44)),
+    url("../assets/green-stacked-waves.svg");
+  color: #182d24;
+}
+
+body.index-wave-background > header {
+  background: rgba(10, 72, 47, .63);
+  border-bottom: 1px solid rgba(255, 255, 255, .28);
+}
+
+/* Leave the workspace tab shell alone. The body inside each active workspace
+   frame uses this rule, which also overrides the frame's default gray fill. */
+body.transcribe-wave-background:not(.workspace-preset-frame-body) {
+  background-color: #e6f7ed;
+  background-image: linear-gradient(rgba(255, 255, 255, .75), rgba(255, 255, 255, .75)),
+    url("../assets/green-stacked-waves.svg");
+}
+
+body.transcribe-wave-background .top-bar {
+  background-color: rgba(249, 255, 251, .70);
+  border-bottom: 1px solid rgba(48, 110, 80, .13);
+}
+
+body.transcribe-wave-background .note-history-sidebar {
+  background: rgba(247, 254, 249, .64);
+  border-color: rgba(48, 110, 80, .19);
+}
+
+body.transcribe-wave-background textarea,
+body.transcribe-wave-background [contenteditable="true"] {
+  background-color: #fff;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  body.index-wave-background,
+  body.transcribe-wave-background:not(.workspace-preset-frame-body) {
+    background-attachment: scroll;
+  }
+}
+
+@media (forced-colors: active) {
+  body.index-wave-background,
+  body.transcribe-wave-background:not(.workspace-preset-frame-body) {
+    background-image: none;
+  }
+}
