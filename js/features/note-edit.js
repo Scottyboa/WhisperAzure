@@ -3,7 +3,6 @@ import { registerWorkspaceDisposer } from '../core/workspace-disposal.js';
 import {
   DEFAULTS,
   getTranscribeActiveApiKeyStorageKey,
-  getTranscribeProviderLabel,
   listSonioxRegionOptions,
   listTranscribeProviderOptions,
   normalizeTranscribeProvider,
@@ -14,7 +13,7 @@ export const NOTE_EDIT_INSTRUCTION = 'The current note is an existing draft. If 
 const STRINGS = {
   en: {
     edit: 'Edit', title: 'Edit note', close: 'Close edit panel',
-    provider: 'Transcription provider', inherit: 'Same as Recording Area',
+    provider: 'Transcription provider',
     region: 'Region', instruction: 'Edit instruction', apply: 'Apply edit',
     undo: 'Undo last edit', versions: 'Versions', original: 'Original',
     version: 'Version', applied: 'Edit applied.', undone: 'Last edit undone.',
@@ -28,7 +27,7 @@ const STRINGS = {
   },
   no: {
     edit: 'Rediger', title: 'Rediger notat', close: 'Lukk redigering',
-    provider: 'Transkripsjonsleverandør', inherit: 'Samme som i opptaksområdet',
+    provider: 'Transkripsjonsleverandør',
     region: 'Region', instruction: 'Redigeringsinstruks', apply: 'Bruk endring',
     undo: 'Angre siste endring', versions: 'Versjoner', original: 'Original',
     version: 'Versjon', applied: 'Endringen er brukt.', undone: 'Siste endring er angret.',
@@ -120,19 +119,32 @@ function initNoteEdit() {
     el('noteEditVersionText').value = versions[Number(versionPicker.value)]?.text || '';
   }
 
+  function renderInheritedOption(select, inheritedValue) {
+    const options = Array.from(select.options);
+    const inherited = options[0];
+    const matching = options.find((option) => option.value === inheritedValue);
+    if (!matching) return;
+
+    inherited.textContent = matching.textContent;
+    // Show the current choice once, while retaining the distinction between
+    // following the Recording Area and keeping a workspace override.
+    for (const option of options) {
+      if (option === inherited) option.hidden = select.value === inheritedValue;
+      else option.hidden = option === matching && select.value !== inheritedValue;
+    }
+  }
+
   function render() {
     const labels = strings();
     const busy = blocked();
     openButton.disabled = !canEdit() || busy || Boolean(revision);
     openButton.title = !canEdit() ? labels.noNote : (busy ? labels.busy : '');
-    const { provider, region } = configuration();
-    providerSelect.options[0].textContent = `${labels.inherit} (${getTranscribeProviderLabel(
-      normalizeTranscribeProvider(app()?.getSelectedTranscribeProvider?.() || el('transcribeProvider')?.value),
-    )})`;
+    const { provider } = configuration();
+    renderInheritedOption(providerSelect, normalizeTranscribeProvider(
+      app()?.getSelectedTranscribeProvider?.() || el('transcribeProvider')?.value,
+    ));
     el('noteEditRegionRow').hidden = !provider.startsWith('soniox');
-    regionSelect.options[0].textContent = `${labels.inherit} (${(
-      app()?.getSelectedSonioxRegion?.() || DEFAULTS.sonioxRegion || region
-    ).toUpperCase()})`;
+    renderInheritedOption(regionSelect, app()?.getSelectedSonioxRegion?.() || DEFAULTS.sonioxRegion);
     providerSelect.disabled = regionSelect.disabled = loading || dictationBusy() || busy || Boolean(revision);
     applyButton.disabled = busy || dictationBusy() || Boolean(revision) || !canEdit() || !instruction.value.trim();
     const lastEdit = consultation.versions[consultation.applied.at(-1)];
@@ -287,6 +299,12 @@ function initNoteEdit() {
     notify('draft-changed');
   }
 
+  function publishEditStatus() {
+    window.dispatchEvent(new CustomEvent('note-edit:status', {
+      detail: { state: stateMessage, message: strings()[stateMessage] },
+    }));
+  }
+
   async function applyEdit() {
     if (applyButton.disabled || revision) return;
     const matchingConsultation = consultation;
@@ -306,6 +324,7 @@ function initNoteEdit() {
     revision = currentRevision;
     stateMessage = 'working';
     render();
+    publishEditStatus();
     try {
       const edited = await runNoteRevision(currentRevision);
       if (currentRevision.canceled || currentRevision.controller?.signal.aborted) {
@@ -331,6 +350,7 @@ function initNoteEdit() {
     } finally {
       revision = null;
       render();
+      publishEditStatus();
     }
   }
 
@@ -378,7 +398,10 @@ function initNoteEdit() {
   undoButton.addEventListener('click', undoLastEdit, options);
   instruction.addEventListener('input', render, options);
   noteField.addEventListener('input', render, options);
-  window.addEventListener('app:state-changed', render, options);
+  window.addEventListener('app:state-changed', () => {
+    render();
+    void configureRecorder();
+  }, options);
   window.addEventListener('transcribe-language-updated', (event) => updateLanguage(event.detail?.lang), options);
   window.addEventListener('note:finished', (event) => {
     if (event.detail?.aborted || event.detail?.failed || !noteField.value.trim()) return;

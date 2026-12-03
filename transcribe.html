@@ -3243,10 +3243,10 @@
             </div>
             <div class="note-edit-settings">
               <label for="noteEditTranscribeProvider" id="noteEditProviderLabel">Transcription provider</label>
-              <select id="noteEditTranscribeProvider"><option value="inherit">Same as Recording Area</option></select>
+              <select id="noteEditTranscribeProvider"><option value="inherit"></option></select>
               <div id="noteEditRegionRow" hidden>
                 <label for="noteEditSonioxRegion" id="noteEditRegionLabel">Region</label>
-                <select id="noteEditSonioxRegion"><option value="inherit">Same as Recording Area</option></select>
+                <select id="noteEditSonioxRegion"><option value="inherit"></option></select>
               </div>
             </div>
             <div id="noteEditRecorderHost"></div>
@@ -3595,7 +3595,7 @@
   <script type="module" src="./js/features/analytics.js"></script>
 
   <!-- Ensure main boot script runs after provider wiring -->
-  <script type="module" src="./js/main.js"></script>
+  <script type="module" src="./js/main.js?v=20261203-edit-status"></script>
 
   <!-- Secondary Note Generator (independent generation session beside the
        Recording Transcript). Loads after main.js so window.__app helpers
@@ -3661,8 +3661,8 @@
 
   <!-- Concurrent preset workspaces, preset backup, and preset toolbar. -->
   <script type="module" src="./js/features/translator-mode.js"></script>
-  <script type="module" src="./js/features/note-edit.js"></script>
-  <script type="module" src="./js/features/workspace-presets.js?v=20261203-note-edit"></script>
+  <script type="module" src="./js/features/note-edit.js?v=20261203-edit-status"></script>
+  <script type="module" src="./js/features/workspace-presets.js?v=20261203-edit-status"></script>
 
 
 

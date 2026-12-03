@@ -2066,9 +2066,15 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('app:state-changed', (event) => {
       const reason = String(event?.detail?.reason || '').trim();
 
-      if (reason === 'note-generation-begin') {
+      if (reason === 'note-generation-begin' && !event.detail?.meta?.revision) {
         setSharedStatusMessage('Generating note...', 'blue');
       }
+    });
+
+    window.addEventListener('note-edit:status', (event) => {
+      const { state, message } = event.detail || {};
+      const color = { working: 'blue', applied: 'green', canceled: 'orange', changed: 'orange', failed: 'red' }[state];
+      setSharedStatusMessage(message, color);
     });
 
     window.addEventListener('transcription:finished', (event) => {
@@ -2560,6 +2566,12 @@ document.addEventListener('DOMContentLoaded', () => {
         beginMiniPanelNoteGenerationTimer();
         setMiniPanelStatusPhase('note-generating');
       }
+    });
+
+    window.addEventListener('note-edit:status', (event) => {
+      if (event.detail?.state === 'working' || app.miniPanelStatusPhase !== 'note-generating') return;
+      finishMiniPanelNoteGenerationTimer();
+      setMiniPanelStatusPhase('note-completed');
     });
 
     resetAllMiniPanelTimers();
