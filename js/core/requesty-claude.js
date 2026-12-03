@@ -28,10 +28,10 @@ function mergeUsage(previous, next) {
   return merged;
 }
 
-async function readMessageStream(response, { signal, onDelta }) {
+async function readMessageStream(response, { signal, onDelta, requireCompletion }) {
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
-  let buffer = '', text = '', usage = null, stopped = false;
+  let buffer = '', text = '', usage = null, stopped = false, stopReason;
   const cancelReader = () => { void reader.cancel().catch(() => {}); };
   signal?.addEventListener('abort', cancelReader, { once: true });
 
@@ -46,7 +46,10 @@ async function readMessageStream(response, { signal, onDelta }) {
       throw new Error(`Requesty: ${event.error?.message || 'Claude streaming error'}`);
     }
     if (event.type === 'message_start') usage = mergeUsage(usage, event.message?.usage);
-    else if (event.type === 'message_delta') usage = mergeUsage(usage, event.usage);
+    else if (event.type === 'message_delta') {
+      usage = mergeUsage(usage, event.usage);
+      stopReason = event.delta?.stop_reason || stopReason;
+    }
     else if (event.type === 'message_stop') {
       usage = mergeUsage(usage, event.usage);
       stopped = true;
@@ -78,6 +81,9 @@ async function readMessageStream(response, { signal, onDelta }) {
       }
     }
     if (!stopped) throw new Error('Requesty: Claude stream ended before completion. Please retry.');
+    if (requireCompletion && stopReason && !['end_turn', 'stop_sequence'].includes(stopReason)) {
+      throw new Error('The note revision did not finish normally.');
+    }
     return { text, usage };
   } finally {
     signal?.removeEventListener('abort', cancelReader);
@@ -88,7 +94,7 @@ async function readMessageStream(response, { signal, onDelta }) {
 
 export async function generateRequestyClaudeMessage({
   apiKey, model, system, userText, reasoningLevel = 'medium',
-  streaming = true, signal, onDelta = () => {}
+  streaming = true, signal, onDelta = () => {}, requireCompletion = false
 }) {
   const effort = ['low', 'medium', 'high'].includes(reasoningLevel) ? reasoningLevel : 'medium';
   const body = {
@@ -116,9 +122,12 @@ export async function generateRequestyClaudeMessage({
     const errorText = await response.text().catch(() => '');
     throw new Error(`Requesty error ${response.status}: ${errorText}`);
   }
-  if (streaming) return readMessageStream(response, { signal, onDelta });
+  if (streaming) return readMessageStream(response, { signal, onDelta, requireCompletion });
   const result = await response.json();
   throwIfAborted(signal);
   if (result.error) throw new Error(`Requesty: ${result.error.message || 'Claude response error'}`);
+  if (requireCompletion && result.stop_reason && !['end_turn', 'stop_sequence'].includes(result.stop_reason)) {
+    throw new Error('The note revision did not finish normally.');
+  }
   return { text: extractText(result.content), usage: result.usage ?? null };
 }

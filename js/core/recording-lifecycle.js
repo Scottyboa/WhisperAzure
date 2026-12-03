@@ -53,6 +53,12 @@ export function bindRecordingAction(button, action, handler, options = {}) {
 
 async function execute(action, entry, signal) {
   if (entry.button.disabled || signal?.aborted) return failure('Recording control is unavailable.');
+  if (action === 'start' && window.__noteEdit?.isRecordingBusy()) {
+    const message = window.__noteEdit.finishDictationMessage();
+    const status = document.getElementById('statusMessage');
+    if (status) status.textContent = message;
+    return failure(message);
+  }
   if (current && action !== 'abort') return failure('Another recording action is still in progress.');
   if (current) current.controller.abort(new Error('Recording aborted.'));
   const previousPhase = state.phase;

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edit dictation</title>
+  <style>
+    body { margin: 0; font: 13px system-ui, sans-serif; color: #333; }
+    #controls { display: flex; flex-wrap: wrap; gap: 5px; padding: 2px; }
+    button { border: 0; border-radius: 6px; padding: 6px 10px; color: #fff; background: #5a9; font: inherit; cursor: pointer; }
+    #startButton { background: #b91c1c; }
+    button:disabled, #startButton:disabled, #startButton[aria-disabled="true"] { background: #e1e7e3; color: #666; cursor: default; }
+    #statusMessage { margin: 2px 0 0; font-size: 12px; overflow-wrap: anywhere; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.14.0/dist/ort.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@ricky0123/vad-web@0.0.22/dist/bundle.min.js" defer></script>
+  <script type="module" src="./js/features/note-edit-dictation.js"></script>
+</head>
+<body>
+  <div id="controls">
+    <button id="startButton" type="button" disabled>Start</button>
+    <button id="pauseResumeButton" type="button" disabled>Pause</button>
+    <button id="stopButton" type="button" disabled>Stop</button>
+    <button id="abortButton" type="button" disabled>Abort</button>
+  </div>
+  <div id="statusMessage" role="status"></div>
+  <textarea id="transcription" hidden></textarea>
+  <span id="transcribeTimer" hidden></span>
+</body>
+</html>

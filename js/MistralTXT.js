@@ -39,13 +39,13 @@ function logMistralUsage(usage) {
   });
 }
 
-async function generateNote() {
-  const { app, controller } = beginNoteRun(RUN_META);
+async function generateNote(revision) {
+  const { app, controller } = beginNoteRun(RUN_META, revision);
   if (!controller) {
     return;
   }
 
-  const common = resolveCommonNoteInputs(app);
+  const common = resolveCommonNoteInputs(app, revision);
   if (!common) {
     return;
   }
@@ -72,7 +72,7 @@ async function generateNote() {
     return;
   }
 
-  const finalPromptText = buildStandardNotePrompt(promptText);
+  const finalPromptText = (revision ? promptText : buildStandardNotePrompt(promptText));
 
   try {
     const resp = await fetch("https://api.mistral.ai/v1/chat/completions", {
@@ -96,6 +96,7 @@ async function generateNote() {
       signal: controller.signal,
       errorLabel: "Mistral",
       captureUsage: true,
+      requireCompletion: Boolean(revision),
       onDelta: (textChunk) => {
         generatedNoteField.value += textChunk;
       },
@@ -112,6 +113,7 @@ async function generateNote() {
   } catch (error) {
     if (error?.name === "AbortError") {
       finishNoteAbort({
+        app,
         generatedNoteField,
         noteTimer,
         runMeta: RUN_META

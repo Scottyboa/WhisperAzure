@@ -72,7 +72,7 @@ function pushUsage({ model, usage }) {
   });
 }
 
-async function generateNote() {
+async function generateNote(revision) {
   const mode = getSelectValue("noteProviderMode", DEFAULTS.noteMode).toLowerCase();
   const streaming = mode !== "non-streaming";
   const model = normalizeOpenAiModel(
@@ -80,10 +80,10 @@ async function generateNote() {
   );
   const runMeta = { provider: "openai", model, mode };
 
-  const { app, controller } = beginNoteRun(runMeta);
+  const { app, controller } = beginNoteRun(runMeta, revision);
   if (!controller) return;
 
-  const common = resolveCommonNoteInputs(app);
+  const common = resolveCommonNoteInputs(app, revision);
   if (!common) return;
 
   const {
@@ -106,7 +106,7 @@ async function generateNote() {
 
   const requestBody = buildRequestBody({
     model,
-    finalPromptText: buildStandardNotePrompt(promptText),
+    finalPromptText: (revision ? promptText : buildStandardNotePrompt(promptText)),
     supplementaryWrapped,
     transcriptionText,
     streaming,
@@ -131,12 +131,16 @@ async function generateNote() {
       }
 
       const json = await resp.json();
+      if (revision && json.status && json.status !== "completed") {
+        throw new Error("The note revision did not finish normally.");
+      }
       pushUsage({ model, usage: json?.usage ?? null });
       generatedNoteField.value = extractResponsesOutputText(json) || "";
     } else {
       await streamResponsesSse(resp, {
         signal: controller.signal,
         errorLabel: "OpenAI",
+        requireCompletion: Boolean(revision),
         onDelta: (textChunk) => {
           generatedNoteField.value += textChunk;
         },
@@ -156,7 +160,7 @@ async function generateNote() {
     app.emitNoteFinished?.(runMeta);
   } catch (error) {
     if (error?.name === "AbortError") {
-      finishNoteAbort({ generatedNoteField, noteTimer, runMeta });
+      finishNoteAbort({ app, generatedNoteField, noteTimer, runMeta });
       return;
     }
 

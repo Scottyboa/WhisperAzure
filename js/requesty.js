@@ -321,7 +321,7 @@ function pushRequestyUsage(variantConfig, usage) {
 // Core engine
 // -----------------------------------------------------------------------------
 
-async function generateNote() {
+async function generateNote(revision) {
   const variantKey = getSelectedVariantKey();
   const variantConfig = VARIANTS[variantKey];
 
@@ -333,12 +333,12 @@ async function generateNote() {
     mode: effectiveMode
   };
 
-  const { app, controller } = beginNoteRun(runMeta);
+  const { app, controller } = beginNoteRun(runMeta, revision);
   if (!controller) {
     return;
   }
 
-  const common = resolveCommonNoteInputs(app);
+  const common = resolveCommonNoteInputs(app, revision);
   if (!common) {
     return;
   }
@@ -368,7 +368,7 @@ async function generateNote() {
     return;
   }
 
-  const finalPromptText = buildStandardNotePrompt(promptText);
+  const finalPromptText = (revision ? promptText : buildStandardNotePrompt(promptText));
   const reasoningLevel = resolveReasoningLevel(variantKey, variantConfig);
   const requestBody = buildRequestBody({
     requestyModelId: variantConfig.requestyModelId,
@@ -387,6 +387,7 @@ async function generateNote() {
         system: finalPromptText,
         userText: `${supplementaryWrapped}${transcriptionText}`,
         reasoningLevel, streaming, signal: controller.signal,
+        requireCompletion: Boolean(revision),
         onDelta: (textChunk) => { generatedNoteField.value += textChunk; }
       });
       if (!streaming) generatedNoteField.value = result.text;
@@ -409,6 +410,10 @@ async function generateNote() {
         }
 
         const json = await resp.json();
+        const finishReason = json?.choices?.[0]?.finish_reason;
+        if (revision && finishReason && finishReason !== "stop") {
+          throw new Error("The note revision did not finish normally.");
+        }
         pushRequestyUsage(variantConfig, json?.usage ?? null);
         generatedNoteField.value = json?.choices?.[0]?.message?.content || "";
       } else {
@@ -416,6 +421,7 @@ async function generateNote() {
           signal: controller.signal,
           errorLabel: "Requesty",
           captureUsage: true,
+          requireCompletion: Boolean(revision),
           onDelta: (textChunk) => {
             generatedNoteField.value += textChunk;
           },
@@ -434,6 +440,7 @@ async function generateNote() {
   } catch (error) {
     if (error?.name === "AbortError") {
       finishNoteAbort({
+        app,
         generatedNoteField,
         noteTimer,
         runMeta

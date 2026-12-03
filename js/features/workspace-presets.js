@@ -26,7 +26,7 @@ const VALUE_IDS = [
   "autoCopyModeSelect", "secondaryProvider", "secondaryMode",
   "secondaryOpenaiModel", "secondaryOpenaiReasoning",
   "secondaryBedrockModel", "secondaryRequestyModel", "secondaryNanoReasoning",
-  "secondaryPromptSelect",
+  "secondaryPromptSelect", "noteEditTranscribeProvider", "noteEditSonioxRegion",
 ];
 
 const CHECKBOX_IDS = [
@@ -323,6 +323,7 @@ function captureDraft(doc) {
     fields,
     translator: doc.defaultView.__translator?.captureDraft?.(),
     recordingCost: doc.defaultView.__recordingCost?.captureDraft?.(),
+    noteEdit: doc.defaultView.__noteEdit?.captureDraft(),
     preserveSupplementaryDate:
       doc.getElementById("supplementaryInfo")?.dataset.preserveHistoricalDate === "1",
     savedAt: new Date().toISOString(),
@@ -348,6 +349,7 @@ function applyDraft(win, doc, draft) {
     dispatchInput(win, el);
   });
   win.__recordingCost?.restoreDraft?.(draft?.recordingCost);
+  win.__noteEdit?.restoreDraft(draft?.noteEdit);
 }
 
 function hasDraftText(draft) {
@@ -367,7 +369,7 @@ function getRuntimeSnapshot(win, doc, getStateOverride = null) {
     state,
     secondaryBusy,
     busy: Boolean(
-      state.transcribeBusy || state.noteBusy || secondaryBusy ||
+      state.transcribeBusy || state.noteBusy || secondaryBusy || win.__noteEdit?.isRecordingBusy() ||
       ["recording", "paused", "transcribing", "generating-transcript", "note-generating"]
         .includes(String(state.miniPanelStatusPhase || ""))
     ),
@@ -426,6 +428,7 @@ function initFrameRuntime() {
   });
   window.addEventListener("pagehide", saveDraftNow);
   window.addEventListener("translator:draft-changed", scheduleDraftSave);
+  window.addEventListener("note-edit:draft-changed", scheduleDraftSave);
   window.addEventListener("recording-cost:changed", scheduleDraftSave);
 
   const notifyParent = (reason = "state", detail = {}) => {
@@ -441,6 +444,7 @@ function initFrameRuntime() {
   document.addEventListener("change", () => notifyParent("config"), true);
   document.addEventListener("click", () => window.setTimeout(() => notifyParent("click"), 0), true);
   window.addEventListener("app:state-changed", () => notifyParent("app-state"));
+  window.addEventListener("note-edit:recording-changed", () => notifyParent("app-state"));
   window.addEventListener("note-history-updated", (event) => {
     notifyParent("history", { historyReason: String(event?.detail?.reason || "updated") });
   });

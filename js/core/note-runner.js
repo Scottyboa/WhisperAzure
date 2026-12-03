@@ -88,7 +88,23 @@ function buildStandardNotePrompt(promptText) {
   return promptText ? `${promptText}\n\n${baseInstruction}` : baseInstruction;
 }
 
-function beginNoteRun(runMeta) {
+function beginNoteRun(runMeta, revision) {
+  if (revision) {
+    const app = getNoteCoordinator();
+    const controller = app.beginNoteGeneration?.({ ...runMeta, revision: true });
+    revision.controller = controller;
+    return {
+      controller,
+      app: {
+        finishNoteGeneration: () => app.finishNoteGeneration?.(),
+        emitNoteFinished: (meta) => {
+          revision.completed = !meta?.aborted && !controller.signal.aborted;
+          app.finishNoteGeneration?.();
+        },
+      },
+    };
+  }
+
   try {
     window.__app?.clearNoteUsageAndCost?.();
   } catch (_) {}
@@ -103,6 +119,7 @@ function finishNoteAbort({
   generatedNoteField,
   noteTimer,
   runMeta,
+  app = getNoteCoordinator(),
   emptyFieldText = "Note generation aborted.",
   timerText = "Text generation aborted."
 }) {
@@ -114,7 +131,7 @@ function finishNoteAbort({
     generatedNoteField.value = emptyFieldText;
   }
 
-  getNoteCoordinator().emitNoteFinished?.({
+  app.emitNoteFinished?.({
     ...runMeta,
     aborted: true
   });
@@ -130,7 +147,18 @@ function getCommonNoteElements() {
   };
 }
 
-function resolveCommonNoteInputs(app) {
+function resolveCommonNoteInputs(app, revision) {
+  if (revision) {
+    return {
+      transcriptionText: revision.context,
+      supplementaryRaw: "",
+      supplementaryWrapped: "",
+      promptText: revision.instruction,
+      generatedNoteField: revision.output,
+      noteTimerElement: null,
+    };
+  }
+
   const {
     transcriptionElem,
     customPromptTextarea,
@@ -228,7 +256,8 @@ async function streamChatCompletionsSse(resp, {
   onDone = () => {},
   onError = (e) => { console.error(e); },
   errorLabel = "OpenAI",
-  captureUsage = false
+  captureUsage = false,
+  requireCompletion = false
 } = {}) {
   if (!resp.ok || !resp.body) {
     const text = await resp.text().catch(() => "");
@@ -239,6 +268,7 @@ async function streamChatCompletionsSse(resp, {
   const decoder = new TextDecoder();
   let buffer = "";
   let finalUsage = null;
+  let finishReason = null;
 
   const abortReader = () => {
     try { reader.cancel(); } catch (_) {}
@@ -276,6 +306,9 @@ async function streamChatCompletionsSse(resp, {
           const dataStr = line.slice(5).trim();
 
           if (dataStr === "[DONE]") {
+            if (requireCompletion && finishReason && finishReason !== "stop") {
+              throw new Error("The note revision did not finish normally.");
+            }
             onDone(captureUsage ? { usage: finalUsage } : undefined);
             return;
           }
@@ -288,6 +321,7 @@ async function streamChatCompletionsSse(resp, {
             }
 
             const choice = payload?.choices?.[0];
+            finishReason = choice?.finish_reason || finishReason;
             const deltaText =
               choice?.delta?.content ??
               choice?.message?.content ??
@@ -303,6 +337,9 @@ async function streamChatCompletionsSse(resp, {
       }
     }
 
+    if (requireCompletion && finishReason !== "stop") {
+      throw new Error("The note revision stream ended before completion.");
+    }
     onDone(captureUsage ? { usage: finalUsage } : undefined);
   } catch (error) {
     onError(error);
@@ -318,7 +355,8 @@ async function streamResponsesSse(resp, {
   onDelta = () => {},
   onDone = () => {},
   onError = (e) => { console.error(e); },
-  errorLabel = "OpenAI"
+  errorLabel = "OpenAI",
+  requireCompletion = false
 } = {}) {
   if (!resp.ok || !resp.body) {
     const text = await resp.text().catch(() => "");
@@ -371,6 +409,9 @@ async function streamResponsesSse(resp, {
 
         if (!dataStr) continue;
         if (dataStr === "[DONE]") {
+          if (requireCompletion && lastEventPayload?.response?.status !== "completed") {
+            throw new Error("The note revision stream ended before completion.");
+          }
           onDone(lastEventPayload);
           return;
         }
@@ -399,6 +440,10 @@ async function streamResponsesSse(resp, {
           return;
         }
 
+        if (requireCompletion && ["response.incomplete", "response.failed"].includes(payload.type)) {
+          throw new Error("The note revision did not finish normally.");
+        }
+
         if (payload.type === "response.error") {
           onError(new Error(payload.error?.message || "Unknown streaming error"));
           return;
@@ -406,6 +451,9 @@ async function streamResponsesSse(resp, {
       }
     }
 
+    if (requireCompletion && lastEventPayload?.response?.status !== "completed") {
+      throw new Error("The note revision stream ended before completion.");
+    }
     onDone(lastEventPayload);
   } catch (error) {
     onError(error);
@@ -456,16 +504,36 @@ function bindGenerateNoteButton(handler) {
   // Only one provider-owned Generate Note handler should be active at a time.
   // Provider modules are re-initialized on runtime switches, so remove the
   // previously bound provider handler before attaching the new one.
-  const previousHandler = generateNoteButton.__providerGenerateNoteHandler;
+  const previousHandler = generateNoteButton.__providerGenerateNoteListener;
   if (typeof previousHandler === "function") {
     generateNoteButton.removeEventListener("click", previousHandler);
   }
 
+  const listener = () => handler();
   generateNoteButton.__providerGenerateNoteHandler = handler;
-  generateNoteButton.addEventListener("click", handler);
+  generateNoteButton.__providerGenerateNoteListener = listener;
+  generateNoteButton.addEventListener("click", listener);
+}
+
+async function runNoteRevision(revision) {
+  const generate = document.getElementById("generateNoteButton")?.__providerGenerateNoteHandler;
+  if (typeof generate !== "function") return "";
+  try {
+    await generate(revision);
+    const text = revision.output.value.trim();
+    return revision.completed && !text.startsWith("[No text returned from") ? text : "";
+  } finally {
+    // Most providers finish explicitly. Also release the lock if a provider
+    // threw before entering its request handler.
+    const app = getNoteCoordinator();
+    if (revision.controller && app.noteGenerationAbortController === revision.controller) {
+      app.finishNoteGeneration?.();
+    }
+  }
 }
 
 export {
+  runNoteRevision,
   beginNoteRun,
   bindGenerateNoteButton,
   buildStandardNotePrompt,

@@ -2365,6 +2365,7 @@
   <link rel="stylesheet" href="./css/translator.css" />
   <link rel="stylesheet" href="./css/requesty-route-info.css" />
   <link rel="stylesheet" href="./css/green-waves.css" />
+  <link rel="stylesheet" href="./css/note-edit.css" />
 </head>
 <body class="transcribe-wave-background">
   <div class="grid-container">
@@ -3187,6 +3188,7 @@
               >
                 Copy
               </button>
+              <button id="openNoteEditButton" type="button" aria-controls="noteEditPanel" aria-expanded="false" disabled>Edit</button>
               <button
                 id="openMiniPanelButton"
                 type="button"
@@ -3230,6 +3232,38 @@
           </div>
         </div>
         <div class="column">
+          <aside id="noteEditPanel" role="region" aria-labelledby="noteEditTitle" hidden>
+            <div class="note-edit-header">
+              <h3 id="noteEditTitle">Edit note</h3>
+              <span class="help-tip" tabindex="0" aria-describedby="noteEditTooltip">
+                ?
+                <span id="noteEditTooltip" class="help-tip-content" role="tooltip">Choose a speech-to-text provider or follow the Recording Area. Record, pause or stop dictation, or type in the instruction field. Abort discards the dictation. Review the text, then select Apply edit to revise the note using the consultation and active prompt. Use Versions to review earlier drafts or Undo to reverse the last edit. Close with ×.</span>
+              </span>
+              <button id="closeNoteEditButton" type="button" aria-label="Close edit panel">×</button>
+            </div>
+            <div class="note-edit-settings">
+              <label for="noteEditTranscribeProvider" id="noteEditProviderLabel">Transcription provider</label>
+              <select id="noteEditTranscribeProvider"><option value="inherit">Same as Recording Area</option></select>
+              <div id="noteEditRegionRow" hidden>
+                <label for="noteEditSonioxRegion" id="noteEditRegionLabel">Region</label>
+                <select id="noteEditSonioxRegion"><option value="inherit">Same as Recording Area</option></select>
+              </div>
+            </div>
+            <div id="noteEditRecorderHost"></div>
+            <label for="noteEditInstruction" id="noteEditInstructionLabel">Edit instruction</label>
+            <textarea id="noteEditInstruction" rows="4"></textarea>
+            <div class="note-edit-actions">
+              <button id="applyNoteEditButton" type="button" disabled>Apply edit</button>
+              <button id="undoNoteEditButton" type="button" disabled>Undo last edit</button>
+            </div>
+            <p id="noteEditStatus" role="status"></p>
+            <details id="noteEditVersions" hidden>
+              <summary id="noteEditVersionsLabel">Versions</summary>
+              <select id="noteEditVersionSelect" aria-label="Note version"></select>
+              <textarea id="noteEditVersionText" aria-label="Earlier note text" rows="4" readonly></textarea>
+            </details>
+          </aside>
+          <div id="noteEditPromptColumn">
           <div class="bottom-section-header custom-prompt-header">
             <h3 id="customPromptTitle">Custom Prompt</h3>
 
@@ -3430,6 +3464,7 @@
             <div id="customPromptLiveCounter" class="field-live-counter" aria-live="polite">0 words · 0 tokens</div>
             <textarea id="customPrompt" placeholder="Enter custom prompt here" rows="1"></textarea>
           </div>
+          </div>
         </div>
       </div>
     </main>
@@ -3626,6 +3661,7 @@
 
   <!-- Concurrent preset workspaces, preset backup, and preset toolbar. -->
   <script type="module" src="./js/features/translator-mode.js"></script>
+  <script type="module" src="./js/features/note-edit.js"></script>
   <script type="module" src="./js/features/workspace-presets.js"></script>
 
 

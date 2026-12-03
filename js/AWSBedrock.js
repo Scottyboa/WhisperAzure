@@ -141,19 +141,19 @@ function logBedrockUsageAndCost(modelKey, usage) {
   }
 }
 
-async function generateNote() {
+async function generateNote(revision) {
   const initialModelKey = getConfiguredModelKey() || "backend_default";
   const runMeta = {
     provider: "aws-bedrock",
     model: initialModelKey
   };
 
-  const { app, controller } = beginNoteRun(runMeta);
+  const { app, controller } = beginNoteRun(runMeta, revision);
   if (!controller) {
     return;
   }
 
-  const common = resolveCommonNoteInputs(app);
+  const common = resolveCommonNoteInputs(app, revision);
   if (!common) {
     return;
   }
@@ -240,6 +240,7 @@ async function generateNote() {
   } catch (err) {
     if (err?.name === "AbortError") {
       finishNoteAbort({
+        app,
         generatedNoteField,
         noteTimer,
         runMeta: {
