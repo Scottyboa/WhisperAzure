@@ -2,9 +2,13 @@ import { bindRecordingAction, disposeVAD, startVerifiedVAD } from './core/record
 import {
   createRecordingUiBindingScope,
   createRecordingUiHelpers,
+  getVadWavFallback,
+  getVadWavSeconds,
+  vadSampleCount,
   flushPendingVadSegments,
   installSafeRecordingLoadStop,
-} from './core/recording-runner.js';
+} from './core/recording-runner.js?v=20261203-native-rate';
+import { createDrainableSonioxVAD } from './core/soniox-vad-drain.js?v=20261203-native-rate';
 
 import { getRecordingCostSessionId, registerRecordingCostRequest, recordOpenAiTranscriptionCost } from './core/recording-cost.js';
 
@@ -33,6 +37,7 @@ const DEBUG = true;
  let pendingVADChunks = [];
  // Minimum total speech duration before sending (in seconds)
  const MIN_CHUNK_DURATION_SECONDS = 90;
+ const MAX_AUDIO_UPLOAD_BYTES = 25_000_000;
  // Configure callbacks for speech start/end
  const sileroVADOptions = {
   // Force a final speech-end event when pause/stop is called, even mid-speech
@@ -58,27 +63,14 @@ const DEBUG = true;
     updateStatusMessage("Recording…", "green");
    
    },
-   onSpeechEnd: (audioFloat32) => {
+   onSpeechEnd: (audioFloat32, native) => {
      // Prevent late VAD callbacks after pause/stop from buffering or enqueueing more audio.
      if (manualStop || recordingPaused) return;
      logInfo("Silero VAD: speech ended — buffering audio");
      // Accumulate this segment
-     pendingVADChunks.push(audioFloat32);
-     // Check if we've buffered enough total duration
-     const totalSamples = pendingVADChunks.reduce((sum, seg) => sum + seg.length, 0);
-     if (totalSamples >= MIN_CHUNK_DURATION_SECONDS * 16000) {
-       // Concatenate into one Float32Array
-       const combined = new Float32Array(totalSamples);
-       let offset = 0;
-       for (const seg of pendingVADChunks) {
-         combined.set(seg, offset);
-         offset += seg.length;
-       }
-       // Encode and send for transcription
-       const wavBlob = encodeWAV(floatTo16BitPCM(combined), 16000, 1);
-       enqueueTranscription(wavBlob, chunkNumber++);
-       // Reset buffer
-       pendingVADChunks = [];
+     pendingVADChunks.push({audio:audioFloat32, native});
+     if (vadSampleCount(pendingVADChunks) >= MIN_CHUNK_DURATION_SECONDS * 16000) {
+       flushPendingVADChunks();
      }
    }
  };
@@ -363,7 +355,16 @@ async function transcribeChunkDirectly(wavBlob, chunkNum, { signal, sessionId, c
 );
 
   try {
-     const response = await sendChunk(formData, { signal });
+    let uploadedWav = wavBlob;
+    let response = await sendChunk(formData, { signal });
+    if (response.status === 413) {
+      const fallback = getVadWavFallback(wavBlob);
+      if (fallback && fallback.size <= MAX_AUDIO_UPLOAD_BYTES) {
+        uploadedWav = fallback;
+        formData.set("file", uploadedWav, `chunk_${chunkNum}.wav`);
+        response = await sendChunk(formData, { signal });
+      }
+    }
     if (!response.ok) {
       // Attempt to parse JSON error
       let err;
@@ -383,7 +384,7 @@ async function transcribeChunkDirectly(wavBlob, chunkNum, { signal, sessionId, c
       throw new Error(`OpenAI API error: ${msg}`);
     }
     const result = await response.json();
-    recordOpenAiTranscriptionCost(costSessionId, costReference, model, result, Math.max(0, wavBlob.size - 44) / 32000);
+    recordOpenAiTranscriptionCost(costSessionId, costReference, model, result, getVadWavSeconds(uploadedWav));
     return result.text || "";
   } catch (error) {
     // If user started a new session, treat this as a silent cancel.
@@ -411,6 +412,16 @@ function enqueueTranscription(wavBlob, chunkNum) {
   // Using a microtask avoids races where isProcessingQueue flips after we check it.
   queueMicrotask(() => {
     processTranscriptionQueue();
+  });
+}
+
+function flushPendingVADChunks() {
+  chunkNumber = flushPendingVadSegments({
+    segments: pendingVADChunks,
+    floatTo16BitPCM,
+    enqueueTranscription,
+    chunkNumber,
+    maxUploadBytes: MAX_AUDIO_UPLOAD_BYTES,
   });
 }
 
@@ -778,7 +789,7 @@ function initRecording() {
     // initialize and start Silero VAD
     updateStatusMessage("Loading voice-activity model...", "orange");
     try {
-      sileroVAD = await startVerifiedVAD(options => vad.MicVAD.new(options), sileroVADOptions, operation);
+      sileroVAD = await startVerifiedVAD(options => createDrainableSonioxVAD(vad.MicVAD, options), sileroVADOptions, operation);
       updateStatusMessage("Listening for speech…", "green");
       logInfo("Silero VAD started");      
       setStopPauseDisabled(false);
@@ -808,7 +819,7 @@ bindRecordingAction(pauseResumeButton, 'pauseResume', async (operation) => {
         await operation.wait(sileroVAD.destroy());
       }
       // re-create the VAD (this will re-prompt/open the mic)
-      sileroVAD = await startVerifiedVAD(options => vad.MicVAD.new(options), sileroVADOptions, operation);
+      sileroVAD = await startVerifiedVAD(options => createDrainableSonioxVAD(vad.MicVAD, options), sileroVADOptions, operation);
       recordingPaused = false;
       
       pauseResumeButton.innerText = "Pause Recording";
@@ -835,7 +846,7 @@ bindRecordingAction(pauseResumeButton, 'pauseResume', async (operation) => {
     // PAUSE: stop VAD (fires final onSpeechEnd with tail audio)
     updateStatusMessage("Pausing recording…", "orange");
     try {
-      await sileroVAD.pause();
+      await sileroVAD.drainAndPause();
       logInfo("Silero VAD paused");
     } catch (err) {
       logError("Error pausing Silero VAD:", err);
@@ -852,14 +863,7 @@ bindRecordingAction(pauseResumeButton, 'pauseResume', async (operation) => {
     stopMicrophone();
 
     // Flush everything including the tail segment captured above.
-    chunkNumber = flushPendingVadSegments({
-      segments: pendingVADChunks,
-      sampleRate: 16000,
-      floatTo16BitPCM,
-      encodeWAV,
-      enqueueTranscription,
-      chunkNumber,
-    });
+    flushPendingVADChunks();
 
     pauseResumeButton.innerText = "Resume Recording";
     setStopPauseDisabled(false);
@@ -942,19 +946,11 @@ bindRecordingAction(stopButton, 'stop', async (operation) => {
     abortRequested = false;
     transcriptFrozen = false;
     updateStatusMessage("Finishing transcription...", "blue");
-    // --- FORCE-FLUSH the in-flight VAD segment via the public API ---
-    // If MicVAD supports endSegment(), use it to emit the last audio
-    if (sileroVAD && typeof sileroVAD.endSegment === "function") {
-      const result = sileroVAD.endSegment();
-      const audio = result?.audio;
-      if (audio && audio.length) {
-        pendingVADChunks.push(audio);
-      }
-    }
+
     // First pause VAD to emit final onSpeechEnd
   if (sileroVAD) {
     try {
-      await sileroVAD.pause();     // pause VAD to emit final onSpeechEnd
+      await sileroVAD.drainAndPause();
       logInfo("Silero VAD paused on stop");
     } catch (err) {
       logError("Error pausing Silero VAD on stop:", err);
@@ -975,14 +971,7 @@ bindRecordingAction(stopButton, 'stop', async (operation) => {
     stopMicrophone();
 
       // — FLUSH any pending VAD segments before stopping —
-    chunkNumber = flushPendingVadSegments({
-      segments: pendingVADChunks,
-      sampleRate: 16000,
-      floatTo16BitPCM,
-      encodeWAV,
-      enqueueTranscription,
-      chunkNumber,
-    });
+    flushPendingVADChunks();
     // Kick the queue worker (do NOT await; Start should be available immediately)
     processTranscriptionQueue();
    // ─── NOW compute how many chunks we’re actually waiting on ───

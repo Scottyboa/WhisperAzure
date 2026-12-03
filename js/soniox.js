@@ -36,9 +36,13 @@ let recordingCostSessionId = null;
 
 import {
   createRecordingUiHelpers,
+  buildVadWav,
+  getVadWavFallback,
+  getVadWavSeconds,
+  vadSampleCount,
   installSafeRecordingLoadStop,
-} from './core/recording-runner.js';
-import { createDrainableSonioxVAD } from './core/soniox-vad-drain.js';
+} from './core/recording-runner.js?v=20261203-native-rate';
+import { createDrainableSonioxVAD } from './core/soniox-vad-drain.js?v=20261203-native-rate';
 
 // ════════════════════════════════════════════════════════════════════════════
 // SHARED — logging, constants, helpers
@@ -560,11 +564,15 @@ async function uploadToSonioxFile(wavBlob, filename, { signal } = {}, retries = 
       body: fd,
       signal,
     }, 30000);
-    if (!rsp.ok) throw new Error(`Soniox file upload failed: ${await rsp.text()}`);
+    if (!rsp.ok) {
+      const error = new Error(`Soniox file upload failed: ${await rsp.text()}`);
+      error.status = rsp.status;
+      throw error;
+    }
     const j = await rsp.json();
     return j.id;
   } catch (err) {
-    if (signal?.aborted) throw err;
+    if (signal?.aborted || err.status === 413) throw err;
     if (retries > 0) {
       console.warn(`Upload failed, retrying in ${backoff}ms… (${retries} left)`);
       await new Promise(r => setTimeout(r, backoff));
@@ -760,12 +768,6 @@ function renderDiarizedTranscript(tokens) {
   return lines.join('\n');
 }
 
-function estimateWavSeconds(wavBlob) {
-  const BYTES_PER_SEC = 16000 * 2 * 1; // 16kHz, 16-bit, mono = 32000 B/s
-  const payloadBytes = Math.max(0, wavBlob.size - 44);
-  return payloadBytes / BYTES_PER_SEC;
-}
-
 // ════════════════════════════════════════════════════════════════════════════
 // ASYNC MODE — audio chunking via OfflineAudioContext + Silero VAD
 // ════════════════════════════════════════════════════════════════════════════
@@ -857,12 +859,12 @@ const sileroVADOptions = {
       resetCompletionTimerDisplay();
     }
   },
-  onSpeechEnd: (audioFloat32) => {
+  onSpeechEnd: (audioFloat32, native) => {
     if (!canShowRecordingStatus()) return;
     logInfo('Silero VAD: speech ended — buffering audio');
-    pendingVADChunks.push(audioFloat32);
+    pendingVADChunks.push({audio:audioFloat32, native});
 
-    const totalSamples = pendingVADChunks.reduce((sum, seg) => sum + seg.length, 0);
+    const totalSamples = vadSampleCount(pendingVADChunks);
     const minSamples = getAsyncMinChunkSeconds() * 16000;
     if (totalSamples >= minSamples && !asyncCaptureTransition) {
       flushPendingVADOnce('threshold');
@@ -870,29 +872,14 @@ const sileroVADOptions = {
   },
 };
 
-function flushPendingVADOnce(reason, extraAudioFloat32 = null) {
-  if (extraAudioFloat32 && extraAudioFloat32.length) {
-    const last = pendingVADChunks[pendingVADChunks.length - 1];
-    const looksSame = last === extraAudioFloat32;
-    if (!looksSame) pendingVADChunks.push(extraAudioFloat32);
-  }
+function flushPendingVADOnce(reason) {
   if (pendingVADLock) throw new Error('Audio buffer is already being queued.');
   if (!pendingVADChunks.length) return;
   pendingVADLock = true;
   try {
-    // One PCM allocation, not a combined Float32 plus a second PCM copy.
-    // Crucially, retain ALL segments if conversion/queue registration fails.
-    const samples = pendingVADChunks.reduce((sum, seg) => sum + seg.length, 0);
-    if (!samples) { pendingVADChunks = []; return; }
-    const pcm = new Int16Array(samples);
-    let offset = 0;
-    for (const segment of pendingVADChunks) {
-      for (const value of segment) {
-        const s = Math.max(-1, Math.min(1, value));
-        pcm[offset++] = s < 0 ? s * 0x8000 : s * 0x7FFF;
-      }
-    }
-    const wavBlob = encodeWAV(pcm, 16000, 1);
+    // Keep the buffered segments until queue registration succeeds.
+    if (!vadSampleCount(pendingVADChunks)) { pendingVADChunks = []; return; }
+    const wavBlob = buildVadWav(pendingVADChunks, floatTo16BitPCM);
     enqueueAsyncTranscription(wavBlob, chunkNumber);
     chunkNumber += 1;
     pendingVADChunks = [];
@@ -918,11 +905,19 @@ async function transcribeChunkDirectly(wavBlob, chunkNum, { signal, sessionId, c
   let txId = null;
   try {
     const filename = `chunk_${chunkNum}.wav`;
-    fileId = await uploadToSonioxFile(wavBlob, filename, { signal });
+    try {
+      fileId = await uploadToSonioxFile(wavBlob, filename, { signal });
+    } catch (error) {
+      if (error.status !== 413 || signal?.aborted) throw error;
+      const fallback = getVadWavFallback(wavBlob);
+      if (!fallback) throw error;
+      fileId = await uploadToSonioxFile(fallback, filename, { signal });
+      wavBlob = fallback;
+    }
     cleanupResource.fileId = fileId;
     txId = await createSonioxTranscription(fileId, SONIOX_CONTEXT_TEXT, { signal, diarized, costReference });
     cleanupResource.transcriptionId = txId;
-    const secs = estimateWavSeconds(wavBlob);
+    const secs = getVadWavSeconds(wavBlob);
     const timeoutMs = Math.max(300000, Math.ceil(secs * 4000));
     await pollSonioxTranscription(txId, timeoutMs, 1500, { signal });
     const text = await fetchSonioxTranscriptText(txId, { signal, diarized });
@@ -979,7 +974,7 @@ function enqueueAsyncTranscription(wavBlob, chunkNum) {
     wavBlob,
   });
   enqueuedChunks += 1;
-  logInfo(`[Batch ${groupId}] chunk ${chunkNum} queued; bytes=${wavBlob.size}; seconds=${estimateWavSeconds(wavBlob).toFixed(1)}`);
+  logInfo(`[Batch ${groupId}] chunk ${chunkNum} queued; bytes=${wavBlob.size}; seconds=${getVadWavSeconds(wavBlob).toFixed(1)}`);
 
   // Microtask kick avoids races where isProcessingQueue flips after our check.
   queueMicrotask(() => { processTranscriptionQueue(); });
