@@ -89,7 +89,7 @@ window.__configureNoteEditDictation = async (next) => {
   status.textContent = '';
   transcript.value = '';
   const path = resolveTranscribeModulePath(next.provider, { sonioxSpeakerLabels: 'off' });
-  const module = await import(new URL(path, new URL('../', import.meta.url)));
+  const module = await import(new URL(`${path}?v=20261205-batch-wav-16k`, new URL('../', import.meta.url)));
   if (disposed) return;
   engine = module;
 

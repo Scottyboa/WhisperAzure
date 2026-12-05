@@ -1814,7 +1814,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function initRecordingProvider(provider) {
     const normalized = normalizeTranscribeProvider(provider || getSelectedTranscribeProvider());
-    const path = resolveTranscribeModulePath(normalized);
+    const path = `${resolveTranscribeModulePath(normalized)}?v=20261205-batch-wav-16k`;
     const initSequence = ++recordingProviderInitSequence;
 
     console.info('[recording:init] provider:', normalized, 'module:', path);

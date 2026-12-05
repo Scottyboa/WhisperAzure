@@ -3,7 +3,7 @@ import * as shared0 from "../core/provider-registry.js";
 import * as shared1 from "../features/autocopy-help.js";
 import * as shared2 from "../core/text-performance.js";
 import * as shared3 from "../languageLoader.js";
-import * as shared4 from "../core/soniox-vad-drain.js?v=20261203-native-rate";
+import * as shared4 from "../core/soniox-vad-drain.js?v=20261205-batch-wav-16k";
 const factories = Object.create(null);
 factories["features/provider-persistence.js"] = (context, load, loadAsync) => {
 const { window, document, sessionStorage, localStorage, setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame, MutationObserver, ResizeObserver } = context;
@@ -16408,7 +16408,6 @@ const disposeVAD = load("core/recording-lifecycle.js")["disposeVAD"];
 const startVerifiedVAD = load("core/recording-lifecycle.js")["startVerifiedVAD"];
 const createRecordingUiBindingScope = load("core/recording-runner.js")["createRecordingUiBindingScope"];
 const createRecordingUiHelpers = load("core/recording-runner.js")["createRecordingUiHelpers"];
-const getVadWavFallback = load("core/recording-runner.js")["getVadWavFallback"];
 const getVadWavSeconds = load("core/recording-runner.js")["getVadWavSeconds"];
 const vadSampleCount = load("core/recording-runner.js")["vadSampleCount"];
 const flushPendingVadSegments = load("core/recording-runner.js")["flushPendingVadSegments"];
@@ -16444,7 +16443,6 @@ const DEBUG = true;
  let pendingVADChunks = [];
  // Minimum total speech duration before sending (in seconds)
  const MIN_CHUNK_DURATION_SECONDS = 90;
- const MAX_AUDIO_UPLOAD_BYTES = 25_000_000;
  // Configure callbacks for speech start/end
  const sileroVADOptions = {
   // Force a final speech-end event when pause/stop is called, even mid-speech
@@ -16470,12 +16468,12 @@ const DEBUG = true;
     updateStatusMessage("Recording…", "green");
    
    },
-   onSpeechEnd: (audioFloat32, native) => {
+   onSpeechEnd: (audioFloat32) => {
      // Prevent late VAD callbacks after pause/stop from buffering or enqueueing more audio.
      if (manualStop || recordingPaused) return;
      logInfo("Silero VAD: speech ended — buffering audio");
      // Accumulate this segment
-     pendingVADChunks.push({audio:audioFloat32, native});
+     pendingVADChunks.push(audioFloat32);
      if (vadSampleCount(pendingVADChunks) >= MIN_CHUNK_DURATION_SECONDS * 16000) {
        flushPendingVADChunks();
      }
@@ -16762,16 +16760,7 @@ async function transcribeChunkDirectly(wavBlob, chunkNum, { signal, sessionId, c
 );
 
   try {
-    let uploadedWav = wavBlob;
-    let response = await sendChunk(formData, { signal });
-    if (response.status === 413) {
-      const fallback = getVadWavFallback(wavBlob);
-      if (fallback && fallback.size <= MAX_AUDIO_UPLOAD_BYTES) {
-        uploadedWav = fallback;
-        formData.set("file", uploadedWav, `chunk_${chunkNum}.wav`);
-        response = await sendChunk(formData, { signal });
-      }
-    }
+    const response = await sendChunk(formData, { signal });
     if (!response.ok) {
       // Attempt to parse JSON error
       let err;
@@ -16791,7 +16780,7 @@ async function transcribeChunkDirectly(wavBlob, chunkNum, { signal, sessionId, c
       throw new Error(`OpenAI API error: ${msg}`);
     }
     const result = await response.json();
-    recordOpenAiTranscriptionCost(costSessionId, costReference, model, result, getVadWavSeconds(uploadedWav));
+    recordOpenAiTranscriptionCost(costSessionId, costReference, model, result, getVadWavSeconds(wavBlob));
     return result.text || "";
   } catch (error) {
     // If user started a new session, treat this as a silent cancel.
@@ -16828,7 +16817,6 @@ function flushPendingVADChunks() {
     floatTo16BitPCM,
     enqueueTranscription,
     chunkNumber,
-    maxUploadBytes: MAX_AUDIO_UPLOAD_BYTES,
   });
 }
 
@@ -17588,9 +17576,8 @@ function createRecordingUiHelpers({
 
 const VAD_RATE = 16000;
 const WAV_HEADER_BYTES = 44;
-const wavDetails = new WeakMap();
 
-function pcm16Wav(parts, sampleRate) {
+function pcm16Wav(parts) {
   const bytes = parts.reduce((sum, part) => sum + part.byteLength, 0);
   if (bytes > 0xffffffff - 36) throw new Error("The recording is too large for a WAV file.");
   const header = new DataView(new ArrayBuffer(WAV_HEADER_BYTES));
@@ -17602,8 +17589,8 @@ function pcm16Wav(parts, sampleRate) {
   header.setUint32(16, 16, true);
   header.setUint16(20, 1, true);
   header.setUint16(22, 1, true);
-  header.setUint32(24, sampleRate, true);
-  header.setUint32(28, sampleRate * 2, true);
+  header.setUint32(24, VAD_RATE, true);
+  header.setUint32(28, VAD_RATE * 2, true);
   header.setUint16(32, 2, true);
   header.setUint16(34, 16, true);
   text(36, "data");
@@ -17619,44 +17606,20 @@ function pcm16Wav(parts, sampleRate) {
 }
 
 function vadSampleCount(segments) {
-  return segments.reduce((sum, segment) => sum + segment.audio.length, 0);
+  return segments.reduce((sum, segment) => sum + segment.length, 0);
 }
 
-function buildVadWav(segments, floatTo16BitPCM, maxUploadBytes = Infinity) {
-  const sampleRate = segments[0]?.native?.sampleRate;
-  const native = sampleRate && segments.every(segment => segment.native?.sampleRate === sampleRate);
-  const vadAudio = segments.map(segment => segment.audio);
-  const fallback = () => pcm16Wav(vadAudio.map(floatTo16BitPCM), VAD_RATE);
-  if (native) {
-    const parts = segments.flatMap(segment => segment.native.parts);
-    const bytes = parts.reduce((sum, part) => sum + part.byteLength, 0);
-    if (bytes <= Math.min(0xffffffff - 36, maxUploadBytes - WAV_HEADER_BYTES)) {
-      const blob = pcm16Wav(parts, sampleRate);
-      // Keep one retry at the legacy rate available for providers that report
-      // their file size limit only in the upload response.
-      wavDetails.set(blob, {sampleRate, fallback:sampleRate === VAD_RATE ? null : fallback});
-      return blob;
-    }
-  }
-  return fallback();
+function buildVadWav(segments, floatTo16BitPCM) {
+  return pcm16Wav(segments.map(floatTo16BitPCM));
 }
 
 function getVadWavSeconds(wav) {
-  return Math.max(0, wav.size - WAV_HEADER_BYTES) / ((wavDetails.get(wav)?.sampleRate ?? VAD_RATE) * 2);
+  return Math.max(0, wav.size - WAV_HEADER_BYTES) / (VAD_RATE * 2);
 }
 
-function getVadWavFallback(wav) {
-  const details = wavDetails.get(wav);
-  if (!details?.fallback) return null;
-  return details.fallback();
-}
-
-function flushPendingVadSegments({segments, floatTo16BitPCM, enqueueTranscription, chunkNumber, maxUploadBytes}) {
+function flushPendingVadSegments({ segments, floatTo16BitPCM, enqueueTranscription, chunkNumber }) {
   if (!vadSampleCount(segments)) return chunkNumber;
-  // Snapshot the list before clearing it, because a provider may need the
-  // fallback after this recording has already moved on to the next chunk.
-  const snapshot = segments.slice();
-  const wavBlob = buildVadWav(snapshot, floatTo16BitPCM, maxUploadBytes);
+  const wavBlob = buildVadWav(segments, floatTo16BitPCM);
   enqueueTranscription(wavBlob, chunkNumber);
   segments.length = 0;
   return chunkNumber + 1;
@@ -17695,7 +17658,6 @@ return Object.freeze(Object.defineProperties({}, {"createRecordingUiBindingScope
 "vadSampleCount": { enumerable: true, get: () => vadSampleCount },
 "buildVadWav": { enumerable: true, get: () => buildVadWav },
 "getVadWavSeconds": { enumerable: true, get: () => getVadWavSeconds },
-"getVadWavFallback": { enumerable: true, get: () => getVadWavFallback },
 "installSafeRecordingLoadStop": { enumerable: true, get: () => installSafeRecordingLoadStop }}));
 };
 
@@ -17706,7 +17668,6 @@ const disposeVAD = load("core/recording-lifecycle.js")["disposeVAD"];
 const startVerifiedVAD = load("core/recording-lifecycle.js")["startVerifiedVAD"];
 const createRecordingUiBindingScope = load("core/recording-runner.js")["createRecordingUiBindingScope"];
 const createRecordingUiHelpers = load("core/recording-runner.js")["createRecordingUiHelpers"];
-const getVadWavFallback = load("core/recording-runner.js")["getVadWavFallback"];
 const vadSampleCount = load("core/recording-runner.js")["vadSampleCount"];
 const flushPendingVadSegments = load("core/recording-runner.js")["flushPendingVadSegments"];
 const installSafeRecordingLoadStop = load("core/recording-runner.js")["installSafeRecordingLoadStop"];
@@ -17762,12 +17723,12 @@ const sileroVADOptions = {
     // Always show “Recording…” when speech starts, even on Resume
     updateStatusMessage("Recording…", "green");
   },
-  onSpeechEnd: (audioFloat32, native) => {
+  onSpeechEnd: (audioFloat32) => {
     // Prevent late VAD callbacks after pause/stop from buffering or enqueueing more audio.
     if (manualStop || recordingPaused) return;
     logInfo("Silero VAD: speech ended — buffering audio");
     // Accumulate this segment
-    pendingVADChunks.push({audio:audioFloat32, native});
+    pendingVADChunks.push(audioFloat32);
     if (vadSampleCount(pendingVADChunks) >= MIN_CHUNK_DURATION_SECONDS * 16000) {
       flushPendingVADChunks();
     }
@@ -18113,12 +18074,10 @@ async function transcribeChunkDirectly(wavBlob, chunkNum, { signal, sessionId } 
   const model = "voxtral-mini-2602";
   const language = null;
   try {
-    const args = { apiKey, model, filename: `chunk-${chunkNum}.wav`, language };
-    let response = await sendChunkTranscription({ ...args, wavBlob }, { signal });
-    if (response.status === 413) {
-      const fallback = getVadWavFallback(wavBlob);
-      if (fallback) response = await sendChunkTranscription({ ...args, wavBlob:fallback }, { signal });
-    }
+    const response = await sendChunkTranscription(
+      { apiKey, model, wavBlob, filename: `chunk-${chunkNum}.wav`, language },
+      { signal }
+    );
 
     if (!response.ok) {
       // Try JSON first, otherwise text
@@ -18892,7 +18851,6 @@ let recordingCostSessionId = null;
 
 const createRecordingUiHelpers = load("core/recording-runner.js")["createRecordingUiHelpers"];
 const buildVadWav = load("core/recording-runner.js")["buildVadWav"];
-const getVadWavFallback = load("core/recording-runner.js")["getVadWavFallback"];
 const getVadWavSeconds = load("core/recording-runner.js")["getVadWavSeconds"];
 const vadSampleCount = load("core/recording-runner.js")["vadSampleCount"];
 const installSafeRecordingLoadStop = load("core/recording-runner.js")["installSafeRecordingLoadStop"];
@@ -19713,10 +19671,10 @@ const sileroVADOptions = {
       resetCompletionTimerDisplay();
     }
   },
-  onSpeechEnd: (audioFloat32, native) => {
+  onSpeechEnd: (audioFloat32) => {
     if (!canShowRecordingStatus()) return;
     logInfo('Silero VAD: speech ended — buffering audio');
-    pendingVADChunks.push({audio:audioFloat32, native});
+    pendingVADChunks.push(audioFloat32);
 
     const totalSamples = vadSampleCount(pendingVADChunks);
     const minSamples = getAsyncMinChunkSeconds() * 16000;
@@ -19755,21 +19713,11 @@ async function transcribeChunkDirectly(wavBlob, chunkNum, { signal, sessionId, c
     transcriptionId: null,
     fileId: null,
   };
-  let fileId = null;
-  let txId = null;
   try {
     const filename = `chunk_${chunkNum}.wav`;
-    try {
-      fileId = await uploadToSonioxFile(wavBlob, filename, { signal });
-    } catch (error) {
-      if (error.status !== 413 || signal?.aborted) throw error;
-      const fallback = getVadWavFallback(wavBlob);
-      if (!fallback) throw error;
-      fileId = await uploadToSonioxFile(fallback, filename, { signal });
-      wavBlob = fallback;
-    }
+    const fileId = await uploadToSonioxFile(wavBlob, filename, { signal });
     cleanupResource.fileId = fileId;
-    txId = await createSonioxTranscription(fileId, SONIOX_CONTEXT_TEXT, { signal, diarized, costReference });
+    const txId = await createSonioxTranscription(fileId, SONIOX_CONTEXT_TEXT, { signal, diarized, costReference });
     cleanupResource.transcriptionId = txId;
     const secs = getVadWavSeconds(wavBlob);
     const timeoutMs = Math.max(300000, Math.ceil(secs * 4000));

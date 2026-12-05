@@ -1,4 +1,4 @@
-import { createWorkspaceModules, workspaceEntries } from './generated/workspace-modules.js?v=20261203-native-rate?v=20261203-native-rate';
+import { createWorkspaceModules, workspaceEntries } from './generated/workspace-modules.js?v=20261205-batch-wav-16k';
 import { createWorkspaceContext, nativeWorkspaceContext } from './core/workspace-context.js';
 
 // Capture pristine view markup once, before feature initialization adds state,

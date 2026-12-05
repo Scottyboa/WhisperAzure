@@ -2,12 +2,11 @@ import { bindRecordingAction, disposeVAD, startVerifiedVAD } from './core/record
 import {
   createRecordingUiBindingScope,
   createRecordingUiHelpers,
-  getVadWavFallback,
   vadSampleCount,
   flushPendingVadSegments,
   installSafeRecordingLoadStop,
-} from './core/recording-runner.js?v=20261203-native-rate';
-import { createDrainableSonioxVAD } from './core/soniox-vad-drain.js?v=20261203-native-rate';
+} from './core/recording-runner.js?v=20261205-batch-wav-16k';
+import { createDrainableSonioxVAD } from './core/soniox-vad-drain.js?v=20261205-batch-wav-16k';
 
 // VoxtralminiSTT.js
 // Updated recording module without encryption/HMAC mechanisms,
@@ -59,12 +58,12 @@ const sileroVADOptions = {
     // Always show “Recording…” when speech starts, even on Resume
     updateStatusMessage("Recording…", "green");
   },
-  onSpeechEnd: (audioFloat32, native) => {
+  onSpeechEnd: (audioFloat32) => {
     // Prevent late VAD callbacks after pause/stop from buffering or enqueueing more audio.
     if (manualStop || recordingPaused) return;
     logInfo("Silero VAD: speech ended — buffering audio");
     // Accumulate this segment
-    pendingVADChunks.push({audio:audioFloat32, native});
+    pendingVADChunks.push(audioFloat32);
     if (vadSampleCount(pendingVADChunks) >= MIN_CHUNK_DURATION_SECONDS * 16000) {
       flushPendingVADChunks();
     }
@@ -410,12 +409,10 @@ async function transcribeChunkDirectly(wavBlob, chunkNum, { signal, sessionId } 
   const model = "voxtral-mini-2602";
   const language = null;
   try {
-    const args = { apiKey, model, filename: `chunk-${chunkNum}.wav`, language };
-    let response = await sendChunkTranscription({ ...args, wavBlob }, { signal });
-    if (response.status === 413) {
-      const fallback = getVadWavFallback(wavBlob);
-      if (fallback) response = await sendChunkTranscription({ ...args, wavBlob:fallback }, { signal });
-    }
+    const response = await sendChunkTranscription(
+      { apiKey, model, wavBlob, filename: `chunk-${chunkNum}.wav`, language },
+      { signal }
+    );
 
     if (!response.ok) {
       // Try JSON first, otherwise text

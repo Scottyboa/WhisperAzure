@@ -37,12 +37,11 @@ let recordingCostSessionId = null;
 import {
   createRecordingUiHelpers,
   buildVadWav,
-  getVadWavFallback,
   getVadWavSeconds,
   vadSampleCount,
   installSafeRecordingLoadStop,
-} from './core/recording-runner.js?v=20261203-native-rate';
-import { createDrainableSonioxVAD } from './core/soniox-vad-drain.js?v=20261203-native-rate';
+} from './core/recording-runner.js?v=20261205-batch-wav-16k';
+import { createDrainableSonioxVAD } from './core/soniox-vad-drain.js?v=20261205-batch-wav-16k';
 
 // ════════════════════════════════════════════════════════════════════════════
 // SHARED — logging, constants, helpers
@@ -859,10 +858,10 @@ const sileroVADOptions = {
       resetCompletionTimerDisplay();
     }
   },
-  onSpeechEnd: (audioFloat32, native) => {
+  onSpeechEnd: (audioFloat32) => {
     if (!canShowRecordingStatus()) return;
     logInfo('Silero VAD: speech ended — buffering audio');
-    pendingVADChunks.push({audio:audioFloat32, native});
+    pendingVADChunks.push(audioFloat32);
 
     const totalSamples = vadSampleCount(pendingVADChunks);
     const minSamples = getAsyncMinChunkSeconds() * 16000;
@@ -901,21 +900,11 @@ async function transcribeChunkDirectly(wavBlob, chunkNum, { signal, sessionId, c
     transcriptionId: null,
     fileId: null,
   };
-  let fileId = null;
-  let txId = null;
   try {
     const filename = `chunk_${chunkNum}.wav`;
-    try {
-      fileId = await uploadToSonioxFile(wavBlob, filename, { signal });
-    } catch (error) {
-      if (error.status !== 413 || signal?.aborted) throw error;
-      const fallback = getVadWavFallback(wavBlob);
-      if (!fallback) throw error;
-      fileId = await uploadToSonioxFile(fallback, filename, { signal });
-      wavBlob = fallback;
-    }
+    const fileId = await uploadToSonioxFile(wavBlob, filename, { signal });
     cleanupResource.fileId = fileId;
-    txId = await createSonioxTranscription(fileId, SONIOX_CONTEXT_TEXT, { signal, diarized, costReference });
+    const txId = await createSonioxTranscription(fileId, SONIOX_CONTEXT_TEXT, { signal, diarized, costReference });
     cleanupResource.transcriptionId = txId;
     const secs = getVadWavSeconds(wavBlob);
     const timeoutMs = Math.max(300000, Math.ceil(secs * 4000));

@@ -5,7 +5,6 @@ class SonioxBatchCapture extends AudioWorkletProcessor {
     super();
     this.frameSamples = options.processorOptions.frameSamples;
     this.input = [];
-    this.inputTime = null;
     this.drained = false;
     this.port.onmessage = ({ data }) => {
       if (data?.message === 'SONIOX_DRAIN') {
@@ -14,10 +13,9 @@ class SonioxBatchCapture extends AudioWorkletProcessor {
           if (this.input.length) {
             // Complete only the partial frame, with silence (at most one VAD
             // frame). All preceding frames have already been posted in order.
-            const valid = this.input.length;
             const required = Math.ceil(this.frameSamples * sampleRate / 16000);
             while (this.input.length < required) this.input.push(0);
-            this.emitFrame(valid);
+            this.emitFrame();
           }
         }
         this.port.postMessage({ message: 'SONIOX_DRAINED' });
@@ -27,7 +25,7 @@ class SonioxBatchCapture extends AudioWorkletProcessor {
     };
   }
 
-  emitFrame(valid = this.input.length) {
+  emitFrame() {
     const frame = new Float32Array(this.frameSamples);
     let index = 0;
     for (let out = 0; out < frame.length; out++) {
@@ -37,22 +35,16 @@ class SonioxBatchCapture extends AudioWorkletProcessor {
       while (index < end) { sum += this.input[index++]; count++; }
       frame[out] = count ? sum / count : 0;
     }
-    const native = new Int16Array(Math.min(index, valid));
-    for (let i = 0; i < native.length; i++)
-      native[i] = Math.max(-32768, Math.min(32767, Math.round(this.input[i] * 32768)));
-    const audioTime = this.inputTime;
     this.input = this.input.slice(index);
-    this.inputTime += index / sampleRate;
-    this.port.postMessage({ message: 'AUDIO_FRAME', audioTime, data: frame.buffer, native: native.buffer }, [frame.buffer, native.buffer]);
+    this.port.postMessage({ message: 'AUDIO_FRAME', data: frame.buffer }, [frame.buffer]);
   }
 
   process(inputs) {
     if (this.drained) return true;
     const audio = inputs[0]?.[0];
     if (audio) {
-      for (let i = 0; i < audio.length; i++) {
-        if (!this.input.length) this.inputTime = currentTime + i / sampleRate;
-        this.input.push(audio[i]);
+      for (const sample of audio) {
+        this.input.push(sample);
         if (this.input.length * 16000 / sampleRate >= this.frameSamples) this.emitFrame();
       }
     }

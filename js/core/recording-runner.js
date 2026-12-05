@@ -76,9 +76,8 @@ function createRecordingUiHelpers({
 
 const VAD_RATE = 16000;
 const WAV_HEADER_BYTES = 44;
-const wavDetails = new WeakMap();
 
-function pcm16Wav(parts, sampleRate) {
+function pcm16Wav(parts) {
   const bytes = parts.reduce((sum, part) => sum + part.byteLength, 0);
   if (bytes > 0xffffffff - 36) throw new Error("The recording is too large for a WAV file.");
   const header = new DataView(new ArrayBuffer(WAV_HEADER_BYTES));
@@ -90,8 +89,8 @@ function pcm16Wav(parts, sampleRate) {
   header.setUint32(16, 16, true);
   header.setUint16(20, 1, true);
   header.setUint16(22, 1, true);
-  header.setUint32(24, sampleRate, true);
-  header.setUint32(28, sampleRate * 2, true);
+  header.setUint32(24, VAD_RATE, true);
+  header.setUint32(28, VAD_RATE * 2, true);
   header.setUint16(32, 2, true);
   header.setUint16(34, 16, true);
   text(36, "data");
@@ -107,44 +106,20 @@ function pcm16Wav(parts, sampleRate) {
 }
 
 function vadSampleCount(segments) {
-  return segments.reduce((sum, segment) => sum + segment.audio.length, 0);
+  return segments.reduce((sum, segment) => sum + segment.length, 0);
 }
 
-function buildVadWav(segments, floatTo16BitPCM, maxUploadBytes = Infinity) {
-  const sampleRate = segments[0]?.native?.sampleRate;
-  const native = sampleRate && segments.every(segment => segment.native?.sampleRate === sampleRate);
-  const vadAudio = segments.map(segment => segment.audio);
-  const fallback = () => pcm16Wav(vadAudio.map(floatTo16BitPCM), VAD_RATE);
-  if (native) {
-    const parts = segments.flatMap(segment => segment.native.parts);
-    const bytes = parts.reduce((sum, part) => sum + part.byteLength, 0);
-    if (bytes <= Math.min(0xffffffff - 36, maxUploadBytes - WAV_HEADER_BYTES)) {
-      const blob = pcm16Wav(parts, sampleRate);
-      // Keep one retry at the legacy rate available for providers that report
-      // their file size limit only in the upload response.
-      wavDetails.set(blob, {sampleRate, fallback:sampleRate === VAD_RATE ? null : fallback});
-      return blob;
-    }
-  }
-  return fallback();
+function buildVadWav(segments, floatTo16BitPCM) {
+  return pcm16Wav(segments.map(floatTo16BitPCM));
 }
 
 function getVadWavSeconds(wav) {
-  return Math.max(0, wav.size - WAV_HEADER_BYTES) / ((wavDetails.get(wav)?.sampleRate ?? VAD_RATE) * 2);
+  return Math.max(0, wav.size - WAV_HEADER_BYTES) / (VAD_RATE * 2);
 }
 
-function getVadWavFallback(wav) {
-  const details = wavDetails.get(wav);
-  if (!details?.fallback) return null;
-  return details.fallback();
-}
-
-function flushPendingVadSegments({segments, floatTo16BitPCM, enqueueTranscription, chunkNumber, maxUploadBytes}) {
+function flushPendingVadSegments({ segments, floatTo16BitPCM, enqueueTranscription, chunkNumber }) {
   if (!vadSampleCount(segments)) return chunkNumber;
-  // Snapshot the list before clearing it, because a provider may need the
-  // fallback after this recording has already moved on to the next chunk.
-  const snapshot = segments.slice();
-  const wavBlob = buildVadWav(snapshot, floatTo16BitPCM, maxUploadBytes);
+  const wavBlob = buildVadWav(segments, floatTo16BitPCM);
   enqueueTranscription(wavBlob, chunkNumber);
   segments.length = 0;
   return chunkNumber + 1;
@@ -184,6 +159,5 @@ export {
   vadSampleCount,
   buildVadWav,
   getVadWavSeconds,
-  getVadWavFallback,
   installSafeRecordingLoadStop,
 };
