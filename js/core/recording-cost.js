@@ -209,7 +209,7 @@ export function initRecordingCost() {
     changed();
   }
   function noteFinished(event) {
-    if (!note || note.recordingId !== recording?.id) return;
+    if (event.detail?.revision || !note || note.recordingId !== recording?.id) return;
     if (event.detail?.aborted || event.detail?.status === 'aborted' || event.detail?.status === 'error') { note = null; changed(); return; }
     note.usd = amount(window.__app?.getLastNoteUsageCostSnapshot?.()?.estimatedUsd);
     note.finished = true;

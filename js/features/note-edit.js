@@ -1,4 +1,4 @@
-import { runNoteRevision } from '../core/note-runner.js';
+import { runNoteRevision, startNoteTimer } from '../core/note-runner.js';
 import { registerWorkspaceDisposer } from '../core/workspace-disposal.js';
 import {
   DEFAULTS,
@@ -326,6 +326,7 @@ function initNoteEdit() {
     };
     revision = currentRevision;
     stateMessage = 'working';
+    const timer = startNoteTimer(el('noteTimer'));
     render();
     publishEditStatus();
     try {
@@ -351,8 +352,16 @@ function initNoteEdit() {
     } catch {
       stateMessage = 'failed';
     } finally {
+      const applied = stateMessage === 'applied';
+      timer.stop(applied ? 'Text generation completed!' : '');
       revision = null;
       render();
+      if (applied) {
+        // Signal the Auto-copy extension once the revised text is in the output field.
+        window.dispatchEvent(new CustomEvent('note:finished', {
+          detail: { status: 'success', revision: true, text: noteField.value },
+        }));
+      }
       publishEditStatus();
     }
   }
@@ -407,7 +416,7 @@ function initNoteEdit() {
   }, options);
   window.addEventListener('transcribe-language-updated', (event) => updateLanguage(event.detail?.lang), options);
   window.addEventListener('note:finished', (event) => {
-    if (event.detail?.aborted || event.detail?.failed || !noteField.value.trim()) return;
+    if (event.detail?.revision || event.detail?.aborted || event.detail?.failed || !noteField.value.trim()) return;
     if (!consultation.original || consultation.awaitingNote) rememberOriginal();
     else if (noteField.value !== consultation.versions.at(-1)?.text) {
       consultation.applied = [];
