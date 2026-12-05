@@ -23,7 +23,7 @@ const STRINGS = {
     noNote: 'Generate a note for this consultation before editing.',
     busy: 'Finish the active recording or note generation first.',
     finishDictation: 'Stop or abort edit dictation before starting a consultation recording.',
-    help: 'Choose a transcription provider or follow the Recording Area. Start, pause or stop dictation, or type an instruction. Abort discards the dictation. Review the text, then click Apply edit. The revision uses the consultation, current note, and active prompt. Use Versions to review earlier drafts, Undo to reverse the last edit, or × to close.',
+    help: 'Choose a transcription provider or follow the Recording Area. Start, pause or stop dictation, or type an instruction. Abort discards the dictation. With Auto-apply on, stopping dictation applies the edit once the transcript is ready. Turn it off to review the text before clicking Apply edit. The revision uses the consultation, current note, and active prompt. Use Versions to review earlier drafts, Undo to reverse the last edit, or × to close.',
   },
   no: {
     edit: 'Rediger', title: 'Rediger notat', close: 'Lukk redigering',
@@ -37,7 +37,7 @@ const STRINGS = {
     noNote: 'Generer et notat for denne konsultasjonen før du redigerer.',
     busy: 'Fullfør aktivt opptak eller notatgenerering først.',
     finishDictation: 'Stopp eller avbryt redigeringsdikteringen før du starter et konsultasjonsopptak.',
-    help: 'Velg transkripsjonsleverandør eller bruk den i opptaksområdet. Start, sett på pause eller stopp diktering, eller skriv en instruks. Avbryt forkaster dikteringen. Se over teksten og trykk Bruk endring. Redigeringen bruker konsultasjonen, gjeldende notat og aktiv prompt. Bruk Versjoner for å se tidligere utkast, Angre for å gå tilbake, eller × for å lukke.',
+    help: 'Velg transkripsjonsleverandør eller bruk den i opptaksområdet. Start, sett på pause eller stopp diktering, eller skriv en instruks. Avbryt forkaster dikteringen. Med Bruk automatisk på brukes endringen så snart teksten er klar etter at du stopper dikteringen. Slå av for å se over teksten før du trykker Bruk endring. Redigeringen bruker konsultasjonen, gjeldende notat og aktiv prompt. Bruk Versjoner for å se tidligere utkast, Angre for å gå tilbake, eller × for å lukke.',
   },
 };
 
@@ -85,6 +85,7 @@ function initNoteEdit() {
   let recorderBusy = false;
   let closingRecorder = false;
   let recorderConfiguredFor = '';
+  let autoApplyDictation = true;
   let revision = null;
 
   const app = () => window.__app;
@@ -192,6 +193,13 @@ function initNoteEdit() {
       await configure({
         ...config,
         apiKey: sessionStorage.getItem(getTranscribeActiveApiKeyStorageKey(config.provider)),
+        autoApply: autoApplyDictation,
+        onAutoApplyChange(enabled) {
+          if (frame === currentFrame) autoApplyDictation = enabled;
+        },
+        onAutoApply() {
+          if (frame === currentFrame && !panel.hidden) void applyEdit();
+        },
         onBusy(next) {
           if (frame === currentFrame) updateBusy(next);
         },

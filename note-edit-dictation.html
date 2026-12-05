@@ -6,15 +6,21 @@
   <title>Edit dictation</title>
   <style>
     body { margin: 0; font: 13px system-ui, sans-serif; color: #333; }
-    #controls { display: flex; flex-wrap: wrap; gap: 5px; padding: 2px; }
+    #controls { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; padding: 2px; }
     button { border: 0; border-radius: 6px; padding: 6px 10px; color: #fff; background: #5a9; font: inherit; cursor: pointer; }
     #startButton { background: #b91c1c; }
     button:disabled, #startButton:disabled, #startButton[aria-disabled="true"] { background: #e1e7e3; color: #666; cursor: default; }
+    .auto-apply { display: inline-flex; align-items: center; gap: 6px; margin-inline-start: 4px; cursor: pointer; white-space: nowrap; }
+    .auto-apply input { appearance: none; position: relative; width: 30px; height: 16px; margin: 0; border-radius: 999px; background: #aaa; cursor: pointer; }
+    .auto-apply input::before { content: ""; position: absolute; inset: 2px auto auto 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+    .auto-apply input:checked { background: #5a9; }
+    .auto-apply input:checked::before { transform: translateX(14px); }
+    .auto-apply input:focus-visible { outline: 2px solid #2b5341; outline-offset: 2px; }
     #statusMessage { margin: 2px 0 0; font-size: 12px; overflow-wrap: anywhere; }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.14.0/dist/ort.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@ricky0123/vad-web@0.0.22/dist/bundle.min.js" defer></script>
-  <script type="module" src="./js/features/note-edit-dictation.js?v=20261205-dictation-cost"></script>
+  <script type="module" src="./js/features/note-edit-dictation.js?v=20261205-auto-apply"></script>
 </head>
 <body>
   <div id="controls">
@@ -22,6 +28,10 @@
     <button id="pauseResumeButton" type="button" disabled>Pause</button>
     <button id="stopButton" type="button" disabled>Stop</button>
     <button id="abortButton" type="button" disabled>Abort</button>
+    <label class="auto-apply">
+      <input id="autoApplyToggle" type="checkbox" role="switch" checked>
+      <span id="autoApplyLabel">Auto-apply</span>
+    </label>
   </div>
   <div id="statusMessage" role="status"></div>
   <textarea id="transcription" hidden></textarea>

@@ -8,6 +8,7 @@ const start = byId('startButton');
 const pause = byId('pauseResumeButton');
 const stop = byId('stopButton');
 const abort = byId('abortButton');
+const autoApply = byId('autoApplyToggle');
 const status = byId('statusMessage');
 const transcript = byId('transcription');
 const nativeGetItem = Storage.prototype.getItem;
@@ -16,6 +17,7 @@ let configuration;
 let engine;
 let disposed = false;
 let completed = false;
+let stoppedTranscriptReady = false;
 let lastBusy = false;
 let enabledFinishAbort = false;
 let actions = new AbortController();
@@ -52,6 +54,11 @@ function syncControls() {
     lastBusy = busy;
     configuration.onBusy(busy);
   }
+  // A provider can deliver text before its Stop action releases the recorder.
+  if (!busy && stoppedTranscriptReady) {
+    stoppedTranscriptReady = false;
+    if (phase === 'stopped' && autoApply.checked) configuration.onAutoApply();
+  }
 }
 
 async function releaseEngine() {
@@ -69,6 +76,7 @@ window.__configureNoteEditDictation = async (next) => {
   if (disposed) return;
   configuration = next;
   completed = false;
+  stoppedTranscriptReady = false;
   lastBusy = false;
   document.documentElement.lang = next.language;
   const norwegian = next.language === 'no';
@@ -76,6 +84,8 @@ window.__configureNoteEditDictation = async (next) => {
   pause.textContent = 'Pause';
   stop.textContent = norwegian ? 'Stopp' : 'Stop';
   abort.textContent = norwegian ? 'Avbryt' : 'Abort';
+  autoApply.checked = next.autoApply !== false;
+  byId('autoApplyLabel').textContent = norwegian ? 'Bruk automatisk' : 'Auto-apply';
   status.textContent = '';
   transcript.value = '';
   const path = resolveTranscribeModulePath(next.provider, { sonioxSpeakerLabels: 'off' });
@@ -91,6 +101,7 @@ window.__configureNoteEditDictation = async (next) => {
       return;
     }
     completed = false;
+    stoppedTranscriptReady = false;
   }, { signal: actions.signal });
   // Start must reach the cost listener before the engine reads its session ID.
   initRecordingCost();
@@ -103,15 +114,22 @@ window.__app = {
   emitTranscriptionFinished(detail = {}) {
     if (disposed || completed) return;
     completed = true;
-    const text = detail.aborted ? '' : transcript.value.trim();
+    const failed = detail.aborted || detail.failed || ['aborted', 'failed', 'error'].includes(detail.status);
+    const text = failed ? '' : transcript.value.trim();
+    const { phase } = getRecordingLifecycle();
+    stoppedTranscriptReady = Boolean(text && (phase === 'stopping' || phase === 'stopped'));
     configuration?.onTranscript(text);
     window.dispatchEvent(new CustomEvent('transcription:finished', { detail }));
     syncControls();
   },
 };
 
+autoApply.addEventListener('change', () => configuration?.onAutoApplyChange(autoApply.checked));
+
 window.addEventListener('recording:lifecycle', (event) => {
-  if (event.detail.phase === 'aborted') completed = true;
+  const { phase } = event.detail;
+  if (phase === 'aborted') completed = true;
+  if (phase === 'aborting' || phase === 'aborted' || phase === 'error') stoppedTranscriptReady = false;
   syncControls();
 });
 const controlsObserver = new MutationObserver(syncControls);

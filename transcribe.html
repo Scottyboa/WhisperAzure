@@ -3237,7 +3237,7 @@
               <h3 id="noteEditTitle">Edit note</h3>
               <span class="help-tip" tabindex="0" aria-describedby="noteEditTooltip">
                 ?
-                <span id="noteEditTooltip" class="help-tip-content" role="tooltip">Choose a speech-to-text provider or follow the Recording Area. Record, pause or stop dictation, or type in the instruction field. Abort discards the dictation. Review the text, then select Apply edit to revise the note using the consultation and active prompt. Use Versions to review earlier drafts or Undo to reverse the last edit. Close with ×.</span>
+                <span id="noteEditTooltip" class="help-tip-content" role="tooltip">Choose a speech-to-text provider or follow the Recording Area. Record, pause or stop dictation, or type in the instruction field. Abort discards the dictation. Auto-apply runs the edit after Stop returns a transcript. Turn it off to review the text before selecting Apply edit. The revision uses the consultation and active prompt. Use Versions to review earlier drafts or Undo to reverse the last edit. Close with ×.</span>
               </span>
               <button id="closeNoteEditButton" type="button" aria-label="Close edit panel">×</button>
             </div>
@@ -3661,8 +3661,8 @@
 
   <!-- Concurrent preset workspaces, preset backup, and preset toolbar. -->
   <script type="module" src="./js/features/translator-mode.js"></script>
-  <script type="module" src="./js/features/note-edit.js?v=20261205-edit-completion"></script>
-  <script type="module" src="./js/features/workspace-presets.js?v=20261205-edit-completion"></script>
+  <script type="module" src="./js/features/note-edit.js?v=20261205-auto-apply"></script>
+  <script type="module" src="./js/features/workspace-presets.js?v=20261205-auto-apply"></script>
 
 
 
