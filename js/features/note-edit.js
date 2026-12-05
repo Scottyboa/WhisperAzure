@@ -223,7 +223,10 @@ function initNoteEdit() {
     const recorder = document.createElement('iframe');
     recorder.title = strings().instruction;
     recorder.allow = 'microphone';
-    recorder.src = new URL('../../note-edit-dictation.html', import.meta.url);
+    const recorderUrl = new URL('../../note-edit-dictation.html', import.meta.url);
+    const version = new URL(import.meta.url).searchParams.get('v');
+    if (version) recorderUrl.searchParams.set('v', version);
+    recorder.src = recorderUrl.href;
     recorder.addEventListener('load', () => {
       if (frame !== recorder) return;
       loading = false;

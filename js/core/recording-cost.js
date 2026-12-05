@@ -85,7 +85,7 @@ export function initRecordingCost() {
     return reference;
   }
   function update(sessionId, reference, data) {
-    if (recording?.id !== sessionId) return;
+    if (!recording || recording.id !== sessionId) return;
     const request = recording.requests.get(reference);
     if (!request) return;
     if (data.succeeded != null) request.succeeded = data.succeeded === true;

@@ -1,4 +1,5 @@
 import { getRecordingLifecycle, resetRecordingLifecycle } from '../core/recording-lifecycle.js';
+import { initRecordingCost } from '../core/recording-cost.js';
 import { resolveTranscribeModulePath } from '../core/provider-registry.js';
 import { disposeWorkspaceResources } from '../core/workspace-disposal.js';
 
@@ -91,6 +92,8 @@ window.__configureNoteEditDictation = async (next) => {
     }
     completed = false;
   }, { signal: actions.signal });
+  // Start must reach the cost listener before the engine reads its session ID.
+  initRecordingCost();
   start.disabled = false;
   engine.initRecording();
   syncControls();
