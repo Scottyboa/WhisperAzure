@@ -4079,6 +4079,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setSharedStatusMessage('Recording aborted.', 'red');
         return;
       }
+      if (detail.reason === 'noSpeechDetected' || detail.reason === 'noSpeechTranscribed') return;
 
       if (getAutoGenerateEnabled()) {
         setSharedStatusMessage('Generating note...', 'blue');
@@ -4533,7 +4534,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       finishMiniPanelTranscriptTimer();
 
-      if (getAutoGenerateEnabled()) {
+      if (getAutoGenerateEnabled() && detail.text?.trim()) {
         beginMiniPanelNoteGenerationTimer();
         setMiniPanelStatusPhase('note-generating');
       } else {
@@ -18887,6 +18888,7 @@ const SONIOX_RT_NUM_CHANNELS = 1;
 
 // ── Async constants ─────────────────────────────────────────────────────────
 const SONIOX_ASYNC_MODEL = 'stt-async-v6';
+const SONIOX_BATCH_ERROR = 'Transcription error with Soniox API. Check key/credits or try again.';
 // Plain mode flushes chunks every ~90s of accumulated speech. Diarized
 // mode uses a deliberately huge value (~2h) so chunks are only ever
 // flushed by Pause/Stop — speaker IDs are local to a chunk, so flushing
@@ -19025,6 +19027,7 @@ let asyncCaptureTransition = false;
 let recordingActive = false;
 let processedAnyAudioFrames = false;
 let chunkNumber = 1;
+let asyncCaptureFirstChunk = 1;
 let chunkStartTime = 0;
 let lastSpeechTime = 0;
 let chunkTimeoutId = null;
@@ -19502,7 +19505,7 @@ async function pollSonioxTranscription(transcriptionId, timeoutMs = 300000, inte
     transientFailures = 0;
     const j = await rsp.json();
     if (j.status === 'completed') return;
-    if (j.status === 'error') throw new Error(j.error_message || 'Transcription error');
+    if (j.status === 'error' || j.status === 'failed') throw new Error(j.error_message || 'Transcription error');
     if (Date.now() - start > timeoutMs) throw new Error('Transcription timed out');
     await new Promise(r => setTimeout(r, intervalMs));
   }
@@ -19539,9 +19542,9 @@ async function fetchSonioxTranscriptText(
       if (diarized && Array.isArray(j.tokens) && j.tokens.some(t => t && typeof t.speaker !== 'undefined')) {
         text = renderDiarizedTranscript(j.tokens);
       }
-      text = text.trim() ? text : (typeof j.text === 'string' ? j.text : '');
-      if (!text.trim()) throw new Error('Soniox returned an empty transcript for an audio chunk.');
-      return text;
+      if (text.trim()) return text.trim();
+      if (typeof j?.text !== 'string') throw new Error('Invalid Soniox transcript response.');
+      return j.text.trim();
     } catch (err) {
       if (signal?.aborted) throw err;
       attempt += 1;
@@ -19730,10 +19733,7 @@ async function transcribeChunkDirectly(wavBlob, chunkNum, { signal, sessionId, c
       return { text: '', cleanupJobToken, cleanupResource };
     }
     logError(`Error transcribing chunk ${chunkNum}:`, error);
-    updateStatusMessage(
-      'Transcription error with Soniox API. Check key/credits or try again.',
-      'red'
-    );
+    updateStatusMessage(SONIOX_BATCH_ERROR, 'red');
     transcriptionError = true;
     return {
       text: `[Error transcribing chunk ${chunkNum}]`,
@@ -19821,8 +19821,9 @@ async function processTranscriptionQueue() {
         if (chunkResult.failed) failedAsyncChunks.set(chunkNum, wavBlob);
         else failedAsyncChunks.delete(chunkNum);
         updateFailedChunkRetryButton();
+        const previousText = transcriptChunks[chunkNum];
         transcriptChunks[chunkNum] = chunkResult.text;
-        updateAsyncTranscriptionOutput();
+        if (chunkResult.text || previousText) updateAsyncTranscriptionOutput();
         logInfo(`[Batch ${mySessionId}] chunk ${chunkNum} applied; characters=${chunkResult.text.length}`);
         wavBlob = null;
       } finally {
@@ -19839,9 +19840,7 @@ async function processTranscriptionQueue() {
       isProcessingQueue = false;
       processingQueueSessionId = null;
     }
-    if (groupId === mySessionId && manualStop && !hasPendingAsyncWorkForCurrentSession() && !transcriptFrozen) {
-      updateAsyncTranscriptionOutput();
-    }
+    if (groupId === mySessionId && !mySignal.aborted) settleAsyncCapture();
   }
 }
 
@@ -19936,20 +19935,45 @@ function updateAsyncTranscriptionOutput() {
   const text = parts.join(' ').trim();
   logDebug('UI write: combined text length=', text.length);
   writeTranscriptionElement(text);
+}
 
-  if (manualStop && !hasPendingAsyncWorkForCurrentSession()) {
+function showAsyncCaptureOutcome(successMessage, successColor) {
+  if (transcriptionError) {
+    updateStatusMessage(SONIOX_BATCH_ERROR, 'red');
+    return 'error';
+  }
+  if (chunkNumber === asyncCaptureFirstChunk) {
+    updateStatusMessage('No speech detected.', 'orange');
+    return 'noSpeechDetected';
+  }
+  const hasNewText = Object.entries(transcriptChunks).some(([number, text]) =>
+    Number(number) >= asyncCaptureFirstChunk && text.trim()
+  );
+  if (!hasNewText) {
+    updateStatusMessage('No speech transcribed.', 'orange');
+    return 'noSpeechTranscribed';
+  }
+  updateStatusMessage(successMessage, successColor);
+  return 'queueDrained';
+}
+
+function settleAsyncCapture() {
+  if (transcriptFrozen || hasPendingAsyncWorkForCurrentSession()) return;
+  if (manualStop) {
     freezeCompletionTimer();
     requestSonioxBatchCleanup('transcription-complete');
-    if (!transcriptionError) {
-      updateStatusMessage('Transcription finished!', 'green');
-      window.__app?.emitTranscriptionFinished?.({ provider: 'soniox', reason: 'queueDrained' });
-      logInfo('Transcription complete.');
-    } else {
+    const reason = showAsyncCaptureOutcome('Transcription finished!', 'green');
+    if (reason === 'error') {
       window.__recordingCost?.finish?.();
       logInfo('Transcription complete with errors; keeping error message visible.');
+    } else {
+      window.__app?.emitTranscriptionFinished?.({ provider: 'soniox', reason });
+      logInfo('Transcription complete.');
     }
     transcriptFrozen = true;
     stopInProgress = false;
+  } else if (recordingPaused && !stopInProgress) {
+    showAsyncCaptureOutcome('Recording paused', 'orange');
   }
 }
 
@@ -20479,6 +20503,7 @@ function beginFreshSession() {
   stopInProgress = false;
   groupId = Date.now().toString();
   chunkNumber = 1;
+  asyncCaptureFirstChunk = 1;
   chunkStartTime = Date.now();
   lastSpeechTime = Date.now();
 
@@ -21008,12 +21033,14 @@ function bindAsyncHandlers({ startButton, stopButton, pauseResumeButton, abortBu
         chunkStartTime = Date.now();
         lastSpeechTime = Date.now();
 
+        const firstChunk = chunkNumber;
         nextVAD = await startVerifiedVAD(options => createDrainableSonioxVAD(vad.MicVAD, options), sileroVADOptions, operation);
         sileroVAD = nextVAD;
+        asyncCaptureFirstChunk = firstChunk;
         resumed = true;
 
         pauseResumeButton.innerText = 'Pause Recording';
-        updateStatusMessage('Listening for speech…', 'green');
+        updateStatusMessage('Recording…', 'green');
         logInfo('Silero VAD resumed');
         return 'recording';
       } catch (err) {
@@ -21057,7 +21084,11 @@ function bindAsyncHandlers({ startButton, stopButton, pauseResumeButton, abortBu
         stopMicrophone();
         asyncCaptureTransition = false;
         pauseResumeButton.innerText = 'Resume Recording';
-        updateStatusMessage('Recording paused', 'orange');
+        if (chunkNumber === asyncCaptureFirstChunk || !hasPendingAsyncWorkForCurrentSession()) {
+          showAsyncCaptureOutcome('Recording paused', 'orange');
+        } else {
+          updateStatusMessage('Recording paused · transcribing…', 'orange');
+        }
         logInfo(`[Batch ${groupId}] pause secured; Resume enabled.`);
         setStopPauseDisabled(false);
         setAbortButtonDisabled(true);
@@ -21189,24 +21220,21 @@ function bindAsyncHandlers({ startButton, stopButton, pauseResumeButton, abortBu
     // If paused when Stop pressed, finalize immediately.
     if (recordingPaused) {
       finalChunkProcessed = true;
-      updateAsyncTranscriptionOutput();
+      settleAsyncCapture();
       setRecordingControlsIdle();
       logInfo('Recording paused and stop pressed; transcription complete without extra processing.');
       return;
     }
 
     if (audioFrames.length === 0 && !processedAnyAudioFrames) {
-      // No speech was ever detected. Decide based on whether any work exists.
-      const hasWork = hasPendingAsyncWorkForCurrentSession();
-      if (hasWork) {
+      // The VAD has already queued any speech. The legacy frame buffer may be empty even while uploads are pending.
+      if (hasPendingAsyncWorkForCurrentSession()) {
         updateStatusMessage('Finishing transcription...', 'blue');
         if (!completionTimerRunning) startCompletionTimer();
       } else {
-        // Pure silence → finalize immediately; timer remains 0.
-        updateAsyncTranscriptionOutput();
+        settleAsyncCapture();
       }
       setRecordingControlsIdle();
-      logInfo('No audio frames captured; instant transcription complete.');
       return;
     }
 
@@ -21232,7 +21260,7 @@ function bindAsyncHandlers({ startButton, stopButton, pauseResumeButton, abortBu
       updateStatusMessage('Finishing transcription...', 'blue');
       if (!completionTimerRunning) startCompletionTimer();
     } else {
-      updateAsyncTranscriptionOutput();
+      settleAsyncCapture();
     }
     finalizeAsyncStop();
     logInfo('Stop button processed; final chunk handled.');

@@ -1814,7 +1814,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function initRecordingProvider(provider) {
     const normalized = normalizeTranscribeProvider(provider || getSelectedTranscribeProvider());
-    const path = `${resolveTranscribeModulePath(normalized)}?v=20261205-batch-wav-16k`;
+    const path = `${resolveTranscribeModulePath(normalized)}?v=20261207-soniox-empty`;
     const initSequence = ++recordingProviderInitSequence;
 
     console.info('[recording:init] provider:', normalized, 'module:', path);
@@ -2083,6 +2083,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setSharedStatusMessage('Recording aborted.', 'red');
         return;
       }
+      if (detail.reason === 'noSpeechDetected' || detail.reason === 'noSpeechTranscribed') return;
 
       if (getAutoGenerateEnabled()) {
         setSharedStatusMessage('Generating note...', 'blue');
@@ -2537,7 +2538,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       finishMiniPanelTranscriptTimer();
 
-      if (getAutoGenerateEnabled()) {
+      if (getAutoGenerateEnabled() && detail.text?.trim()) {
         beginMiniPanelNoteGenerationTimer();
         setMiniPanelStatusPhase('note-generating');
       } else {
