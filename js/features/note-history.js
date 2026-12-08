@@ -955,17 +955,16 @@ function closeModal() {
   modal.classList.remove("active");
   modal.setAttribute("aria-hidden", "true");
   document.body.classList.remove("note-history-modal-open");
+  const entryId = state.activeEntryId;
   state.activeEntryId = "";
   state.activeEntryBody = null;
 
   const previousFocus = state.previousFocus;
   state.previousFocus = null;
-  if (previousFocus && typeof previousFocus.focus === "function" && previousFocus.isConnected) {
-    previousFocus.focus();
-  }
+  restoreHistoryFocus({ previousFocus, entryId });
 }
 
-function focusAfterDeleteConfirmation(pending) {
+function restoreHistoryFocus(pending) {
   if (pending?.previousFocus?.isConnected) {
     pending.previousFocus.focus();
     return;
@@ -980,7 +979,7 @@ function cancelPendingDelete({ focus = true } = {}) {
   state.pendingDelete = null;
   const dialog = byId("noteHistoryDeleteConfirm");
   if (dialog?.open) dialog.close();
-  if (focus && pending) focusAfterDeleteConfirmation(pending);
+  if (focus && pending) restoreHistoryFocus(pending);
 }
 
 function requestDeleteEntry(entryId) {
@@ -1026,7 +1025,7 @@ function confirmDeleteEntry() {
     syncModalEntryMetrics(null);
   }
   renderHistory();
-  focusAfterDeleteConfirmation(pending);
+  restoreHistoryFocus(pending);
 }
 
 function saveEntryTitle(event) {
@@ -1054,10 +1053,8 @@ function saveEntryTitle(event) {
 
   if (status) status.textContent = saved ? "" : (TITLE_TEXT[state.language] || TITLE_TEXT.en)[2];
   if (saved) {
-    editor.value = title;
-    editor.dataset.savedTitle = title;
     renderHistory();
-    syncModalContent();
+    closeModal();
   }
 }
 

@@ -1,4 +1,4 @@
-import { createWorkspaceModules, workspaceEntries } from './generated/workspace-modules.js?v=20261208-keys-history';
+import { createWorkspaceModules, workspaceEntries } from './generated/workspace-modules.js?v=20261208-history-save-close';
 import { createWorkspaceContext, nativeWorkspaceContext } from './core/workspace-context.js';
 
 // Capture pristine view markup once, before feature initialization adds state,
