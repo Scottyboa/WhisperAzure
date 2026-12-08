@@ -5,7 +5,7 @@ import { PromptCloudBackup } from "./prompt-cloud-backup.js";
 import { CloudBackupSession } from "./cloud-backup-session.js";
 import { registerWorkspaceDisposer } from "../core/workspace-disposal.js";
 import { createWorkspaceHistoryStore } from "../core/workspace-history-store.js?v=20261208-keys-history";
-import { initSessionKeysUi } from "./session-keys-ui.js?v=20261208-keys-history";
+import { initSessionKeysUi } from "./session-keys-ui.js?v=20261208-keys-tooltip";
 import { clearPreviousHistoryStorage } from "../core/history-privacy.js";
 import { captureModelReasoningSettings, restoreModelReasoningSettings, sanitizeModelReasoningPreferences } from "../core/model-reasoning-memory.js";
 

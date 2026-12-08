@@ -4,30 +4,40 @@ const TEXT = {
   en: {
     clear: "Clear keys", import: "Import keys", cleared: "API keys cleared from this tab.",
     imported: "API keys imported.", failed: "Could not update this tab’s API keys.",
+    helpLabel: "API keys help",
+    help: "Clear keys removes API keys from this tab and its workspaces. Use Import keys to restore them. Notes and History stay here.",
     confirm: "Clear API keys from this tab and all its workspaces? You can import them again.",
     busy: "Finish or abort the active recording, transcription, or note generation first.",
   },
   no: {
     clear: "Fjern API-nøkler", import: "Importer nøkler", cleared: "API-nøklene er fjernet fra denne fanen.",
     imported: "API-nøklene er importert.", failed: "Kunne ikke oppdatere API-nøklene for denne fanen.",
+    helpLabel: "Hjelp med API-nøkler",
+    help: "Du kan fjerne API-nøklene fra denne fanen og arbeidsområdene i den. Velg Importer nøkler for å legge dem inn igjen. Notater og historikk beholdes.",
     confirm: "Fjerne API-nøklene fra denne fanen og alle arbeidsområdene i den? Du kan importere dem igjen.",
     busy: "Fullfør eller avbryt aktivt opptak, transkripsjon eller notatgenerering først.",
   },
 };
 
 export function initSessionKeysUi({ isBusy, setLocked, refreshWorkspaces, language }) {
+  const control = document.getElementById("sessionKeysControl");
   const button = document.getElementById("sessionKeysButton");
+  const help = document.getElementById("sessionKeysHelp");
+  const tooltip = document.getElementById("sessionKeysTooltip");
   const status = document.getElementById("sessionKeysStatus");
   const dialog = document.getElementById("sessionKeysImport");
-  if (!button || !status || !dialog) return;
+  if (!control || !button || !status || !dialog) return;
 
   let importer = null;
   let updating = false;
   const labels = () => TEXT[language()] || TEXT.en;
 
   function render() {
-    button.textContent = hasSessionCredentials() ? labels().clear : labels().import;
+    const copy = labels();
+    button.textContent = hasSessionCredentials() ? copy.clear : copy.import;
     button.disabled = updating;
+    help?.setAttribute("aria-label", copy.helpLabel);
+    if (tooltip) tooltip.textContent = copy.help;
   }
 
   async function updateCredentials(clear) {
@@ -96,5 +106,5 @@ export function initSessionKeysUi({ isBusy, setLocked, refreshWorkspaces, langua
 
   window.addEventListener("transcribe-language-updated", render);
   render();
-  button.hidden = false;
+  control.hidden = false;
 }

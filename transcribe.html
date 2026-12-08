@@ -611,6 +611,7 @@
     }
     .top-bar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .top-bar-left button { margin: 0; }
+    #sessionKeysControl:not([hidden]) { display: inline-flex; align-items: center; gap: 6px; }
     #sessionKeysButton { background: #fff; color: #245343; border: 1px solid #7cab98; }
     #sessionKeysStatus { color: #245343; font-size: 13px; }
     #sessionKeysImport {
@@ -2450,7 +2451,12 @@
   <!-- Back to frontpage button stays on the far left -->
   <div class="top-bar-left">
     <button id="backToHomeButton" type="button">Back to frontpage</button>
-    <button id="sessionKeysButton" type="button" hidden>Clear keys</button>
+    <span id="sessionKeysControl" hidden>
+      <button id="sessionKeysButton" type="button" aria-describedby="sessionKeysTooltip">Clear keys</button>
+      <span id="sessionKeysHelp" class="help-tip" tabindex="0" aria-label="API keys help" aria-describedby="sessionKeysTooltip">?
+        <span id="sessionKeysTooltip" class="help-tip-content" role="tooltip">Clear keys removes API keys from this tab and its workspaces. Use Import keys to restore them. Notes and History stay here.</span>
+      </span>
+    </span>
     <span id="sessionKeysStatus" role="status"></span>
   </div>
 <script>
@@ -3707,7 +3713,7 @@
   <!-- Concurrent preset workspaces, preset backup, and preset toolbar. -->
   <script type="module" src="./js/features/translator-mode.js"></script>
   <script type="module" src="./js/features/note-edit.js?v=20261208-keys-history"></script>
-  <script type="module" src="./js/features/workspace-presets.js?v=20261208-keys-history"></script>
+  <script type="module" src="./js/features/workspace-presets.js?v=20261208-keys-tooltip"></script>
 
 
 
