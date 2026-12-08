@@ -66,6 +66,10 @@ export function initRecordingCost() {
     window.dispatchEvent(new window.CustomEvent('recording-cost:changed', { detail: getSnapshot() }));
   }
   function cancelLookup() { lookup?.abort(); lookup = null; }
+  function releaseCredentials() {
+    cancelLookup();
+    recording?.requests.forEach(request => { request.apiKey = null; });
+  }
   function clear() {
     cancelLookup();
     recording = null;
@@ -232,7 +236,7 @@ export function initRecordingCost() {
     }
     changed();
   }
-  const api = { getSnapshot, getSessionId: () => recording?.id, register, update, finish, noteStarted, captureDraft, restoreDraft, clear };
+  const api = { getSnapshot, getSessionId: () => recording?.id, register, update, finish, noteStarted, captureDraft, restoreDraft, clear, releaseCredentials };
   window.__recordingCost = api;
   window.addEventListener('recording:lifecycle', ({ detail }) => {
     if (detail.phase === 'starting') start();

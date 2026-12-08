@@ -708,8 +708,16 @@
       text-align: left; /* ensure wrapped lines start at left edge */
     }
 
+    html.workspace-key-import body { background: transparent !important; margin: 0; }
+    html.workspace-key-import body > :not(#importKeysModalBackdrop) { display: none !important; }
+    html.workspace-key-import #importKeysModalBackdrop { background: transparent; padding: 8px; }
+    html.workspace-key-import #importKeysModal { width: 100%; box-shadow: none; }
 </style>
- 
+  <script>
+    if (window.parent !== window && new URLSearchParams(location.search).has("workspaceKeyImport")) {
+      document.documentElement.classList.add("workspace-key-import");
+    }
+  </script>
   <link rel="stylesheet" href="./css/green-waves.css" />
 </head>
 <body class="index-wave-background">
@@ -1108,8 +1116,15 @@
     import { PromptManager } from "./js/promptManager.js";
     import { PromptCloudBackup } from "./js/features/prompt-cloud-backup.js";
     import { CloudBackupSession } from "./js/features/cloud-backup-session.js";
+    import { KEY_FIELDS, clearSessionCredentials, getCredentialClearMarker } from "./js/core/session-credentials.js?v=20261208-keys-history";
 
   document.addEventListener("DOMContentLoaded", function() {
+    const embeddedKeyImport = document.documentElement.classList.contains("workspace-key-import");
+    const clearMarker = getCredentialClearMarker();
+    window.addEventListener("pageshow", event => {
+      // A restored front page may still have the old keys in its form.
+      if (event.persisted && clearMarker !== getCredentialClearMarker()) location.reload();
+    });
     [
       "lemonfox_api_key",
       "deepgram_api_key",
@@ -1249,15 +1264,6 @@
       },
     };
 
-    const KEY_FIELDS = [
-      { id: "apiKeyInput",               storageKey: "openai_api_key" },
-      { id: "sonioxKeyInput",            storageKey: "soniox_api_key" },
-      { id: "mistralKeyInput",           storageKey: "mistral_api_key" },
-      { id: "requestyKeyInput",          storageKey: "requesty_api_key" },
-      { id: "bedrockBackendUrlInput",    storageKey: "bedrock_backend_url" },
-      { id: "bedrockBackendSecretInput", storageKey: "bedrock_backend_secret" }
-    ];
-
     function setKeysIoStatus(message, isError) {
       const color = isError ? "#b00020" : "#2e7d32";
       if (keysIoStatus) {
@@ -1303,18 +1309,27 @@
 
       // Support both {data:{...}} and legacy flat {openai_api_key:"..."} shapes.
       const data = (bundle.data && typeof bundle.data === "object") ? bundle.data : bundle;
+      if (embeddedKeyImport) {
+        if (!window.frameElement?.isConnected) throw new Error("Import was closed.");
+        const entries = KEY_FIELDS.map(({ storageKey }) => data[storageKey]);
+        if (entries.some(value => value != null && typeof value !== "string") ||
+            !entries.some(value => value?.trim())) {
+          throw new Error("The backup contains no valid key fields.");
+        }
+      }
 
       KEY_FIELDS.forEach(({ id, storageKey }) => {
         if (!(storageKey in data)) return;
         const el = document.getElementById(id);
+        const value = String(data[storageKey] || "");
         if (el && typeof data[storageKey] === "string") {
-          el.value = data[storageKey];
+          el.value = embeddedKeyImport ? value.trim() : value;
         }
-        try { sessionStorage.setItem(storageKey, (data[storageKey] || "").toString()); } catch {}
+        try { sessionStorage.setItem(storageKey, embeddedKeyImport ? value.trim() : value); } catch {}
       });
 
       // Back-compat: default active key remains OpenAI.
-      try { sessionStorage.setItem("user_api_key", (data.openai_api_key || "").toString()); } catch {}
+      try { sessionStorage.setItem("user_api_key", String(data.openai_api_key || "").trim()); } catch {}
     }
 
     function clearAllKeyFields() {
@@ -1323,15 +1338,17 @@
       );
       if (!ok) return;
 
-      KEY_FIELDS.forEach(({ id, storageKey }) => {
-        const el = document.getElementById(id);
-        if (el && typeof el.value === "string") el.value = "";
-        try { sessionStorage.removeItem(storageKey); } catch {}
-      });
-      try { sessionStorage.removeItem("user_api_key"); } catch {}
-      activeCloudAccessTokens.clear();
-      CloudBackupSession.lockAll();
-      setKeysIoStatus("Cleared keys from fields and session.", false);
+      try {
+        clearSessionCredentials();
+        KEY_FIELDS.forEach(({ id }) => {
+          const el = document.getElementById(id);
+          if (el) el.value = "";
+        });
+        activeCloudAccessTokens.clear();
+        setKeysIoStatus("Cleared keys from fields and session.", false);
+      } catch {
+        setKeysIoStatus("Could not clear the API keys in this tab.", true);
+      }
     }
 
     async function exportKeysToJsonFile() {
@@ -2236,10 +2253,23 @@
     }
 
     function closeImportModal() {
+      if (embeddedKeyImport) {
+        window.parent.postMessage({ type: "workspace-key-import-canceled" }, location.origin);
+        return;
+      }
       if (!importModal.backdrop) return;
       showImportChoice();
       importModal.backdrop.classList.remove("active");
       importModal.backdrop.setAttribute("aria-hidden", "true");
+    }
+
+    function finishKeyImport(frontPageStatus, { close = true } = {}) {
+      if (embeddedKeyImport) {
+        window.parent.postMessage({ type: "workspace-key-imported" }, location.origin);
+        return;
+      }
+      if (close) closeImportModal();
+      setKeysIoStatus(frontPageStatus, false);
     }
 
     function showImportJsonChoice() {
@@ -2426,7 +2456,7 @@
     });
 
     importModal.file?.addEventListener("click", () => {
-      closeImportModal();
+      if (!embeddedKeyImport) closeImportModal();
       importKeysFile.value = "";
       importKeysFile.click();
     });
@@ -2441,8 +2471,7 @@
         }
         applyKeyBundle(JSON.parse(raw));
         CloudBackupSession.clearKeysImportedProvider();
-        closeImportModal();
-        setKeysIoStatus("Imported keys. Review the fields, then click Enter.", false);
+        finishKeyImport("Imported keys. Review the fields, then click Enter.");
       } catch {
         setKeysIoStatus("Import failed: invalid JSON content.", true);
       }
@@ -2477,8 +2506,7 @@
         }
         CloudBackupSession.markKeysImportedFrom("oneDrive");
         activeCloudAccessTokens.set("oneDrive", accessToken);
-        closeImportModal();
-        setKeysIoStatus("Imported keys from your OneDrive. Review the fields, then click Enter.", false);
+        finishKeyImport("Imported keys from your OneDrive. Review the fields, then click Enter.");
       } catch (error) {
         if (usingUnlockedPassword && /incorrect password|damaged/i.test(String(error?.message || ""))) {
           if (importModal.oneDrive) importModal.oneDrive.dataset.legacyPasswordMode = "true";
@@ -2523,8 +2551,7 @@
         }
         CloudBackupSession.markKeysImportedFrom("googleDrive");
         activeCloudAccessTokens.set("googleDrive", accessToken);
-        closeImportModal();
-        setKeysIoStatus("Imported keys from Google Drive. Review the fields, then click Enter.", false);
+        finishKeyImport("Imported keys from Google Drive. Review the fields, then click Enter.");
       } catch (error) {
         if (usingUnlockedPassword && /incorrect password|damaged/i.test(String(error?.message || ""))) {
           if (importModal.googleDrive) importModal.googleDrive.dataset.legacyPasswordMode = "true";
@@ -2550,13 +2577,18 @@
         try {
           applyKeyBundle(JSON.parse(String(reader.result || "")));
           CloudBackupSession.clearKeysImportedProvider();
-          setKeysIoStatus("Imported keys. Review the fields, then click Enter.", false);
+          finishKeyImport("Imported keys. Review the fields, then click Enter.", { close: false });
         } catch {
           setKeysIoStatus("Import failed: invalid JSON file.", true);
         }
       };
       reader.readAsText(file);
     });
+
+    if (embeddedKeyImport) {
+      document.body.appendChild(importModal.backdrop);
+      openImportModal();
+    }
 
     [exportModal.card, importModal.card].forEach((card) => {
       card?.addEventListener("keydown", (event) => {

@@ -365,6 +365,24 @@
       line-height: 1.3;
       font-weight: 600;
     }
+    .note-history-title-form {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 14px;
+      border-bottom: 1px solid #dde1e3;
+    }
+    .note-history-title-form input {
+      width: min(24rem, 100%);
+      min-width: 0;
+      padding: 6px 8px;
+      border: 1px solid #aebfb7;
+      border-radius: 6px;
+      font: inherit;
+    }
+    .note-history-title-form button { margin: 0; padding: 6px 12px; font-size: 14px; }
+    .note-history-title-form [role="status"] { color: #9d2020; font-size: 13px; }
     .note-history-modal-actions {
       position: relative;
       flex: 0 0 auto;
@@ -591,6 +609,21 @@
       font-size: 18px;
       padding: 10px 20px;
     }
+    .top-bar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .top-bar-left button { margin: 0; }
+    #sessionKeysButton { background: #fff; color: #245343; border: 1px solid #7cab98; }
+    #sessionKeysStatus { color: #245343; font-size: 13px; }
+    #sessionKeysImport {
+      box-sizing: border-box;
+      width: min(94vw, 510px);
+      height: min(90vh, 480px);
+      padding: 0;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+    }
+    #sessionKeysImport::backdrop { background: rgba(0, 0, 0, .4); }
+    #sessionKeysImport iframe { display: block; width: 100%; height: 100%; border: 0; }
     /* Center group: Guide area + News + Clinical tools (equal spacing) */
     .top-bar-center {
       display: flex;
@@ -2415,7 +2448,11 @@
 <!-- Top Bar inside Main Content -->
 <div class="top-bar">
   <!-- Back to frontpage button stays on the far left -->
-  <button id="backToHomeButton" type="button">Back to frontpage</button>
+  <div class="top-bar-left">
+    <button id="backToHomeButton" type="button">Back to frontpage</button>
+    <button id="sessionKeysButton" type="button" hidden>Clear keys</button>
+    <span id="sessionKeysStatus" role="status"></span>
+  </div>
 <script>
   document.getElementById('backToHomeButton').addEventListener('click', () => {
     const loc = window.location;
@@ -3525,6 +3562,12 @@
           </button>
         </div>
       </div>
+      <form id="noteHistoryTitleForm" class="note-history-title-form">
+        <label id="noteHistoryTitleLabel" for="noteHistoryCustomTitle">Title</label>
+        <input id="noteHistoryCustomTitle" name="customTitle" type="text" autocomplete="off">
+        <button id="noteHistorySaveTitle" type="submit">Save</button>
+        <span id="noteHistoryTitleStatus" role="status"></span>
+      </form>
       <div class="note-history-modal-body">
         <section class="note-history-modal-section">
           <div class="note-history-modal-section-heading">
@@ -3591,11 +3634,11 @@
 
   <!-- Note usage + cost UI (safe: does NOT touch timer/status DOM) -->
   <script type="module" src="./js/features/note-usage-cost.js"></script>
-  <script type="module" src="./js/features/recording-ui.js"></script>
+  <script type="module" src="./js/features/recording-ui.js?v=20261208-keys-history"></script>
   <script type="module" src="./js/features/analytics.js"></script>
 
   <!-- Ensure main boot script runs after provider wiring -->
-  <script type="module" src="./js/main.js?v=20261207-soniox-empty"></script>
+  <script type="module" src="./js/main.js?v=20261208-keys-history"></script>
 
   <!-- Secondary Note Generator (independent generation session beside the
        Recording Transcript). Loads after main.js so window.__app helpers
@@ -3652,8 +3695,10 @@
   <!-- Prompt slot control extracted from inline transcribe.html logic -->
   <script type="module" src="./js/features/prompt-slots-ui.js"></script>
 
+  <dialog id="sessionKeysImport" aria-label="Import keys"></dialog>
+
   <!-- Per-workspace history of the 50 most recent successfully generated primary notes -->
-  <script type="module" src="./js/features/note-history.js"></script>
+  <script type="module" src="./js/features/note-history.js?v=20261208-keys-history"></script>
 
   <!-- Page-owned field feedback helpers (kept after main boot on purpose) -->
   <script type="module" src="./js/features/field-feedback.js"></script>
@@ -3661,8 +3706,8 @@
 
   <!-- Concurrent preset workspaces, preset backup, and preset toolbar. -->
   <script type="module" src="./js/features/translator-mode.js"></script>
-  <script type="module" src="./js/features/note-edit.js?v=20261207-soniox-empty"></script>
-  <script type="module" src="./js/features/workspace-presets.js?v=20261207-soniox-empty"></script>
+  <script type="module" src="./js/features/note-edit.js?v=20261208-keys-history"></script>
+  <script type="module" src="./js/features/workspace-presets.js?v=20261208-keys-history"></script>
 
 
 

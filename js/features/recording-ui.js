@@ -1,6 +1,6 @@
 import { registerWorkspaceDisposer } from "../core/workspace-disposal.js";
 import { initConferenceAudioUi } from "../core/conference-audio.js";
-import { initRecordingCost } from '../core/recording-cost.js';
+import { initRecordingCost } from '../core/recording-cost.js?v=20261208-keys-history';
 import { adjustTranscriptHeight } from "../core/transcript-layout.js";
 
 (function initRecordingUiFeature() {

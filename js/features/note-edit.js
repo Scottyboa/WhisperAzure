@@ -267,12 +267,13 @@ function initNoteEdit() {
     frame = null;
     recorderConfiguredFor = '';
     loading = false;
+    let cleanup;
     if (closing) {
       closing.style.display = 'none';
       closingRecorder = recorderBusy;
       updateBusy(false);
       let timeout;
-      Promise.race([
+      cleanup = Promise.race([
         Promise.resolve(closing.contentWindow?.__disposeNoteEditDictation?.()).catch(() => {}),
         new Promise((resolve) => { timeout = setTimeout(resolve, 2000); }),
       ]).finally(() => {
@@ -285,6 +286,7 @@ function initNoteEdit() {
     }
     render();
     if (focus && !openButton.disabled) openButton.focus();
+    return cleanup;
   }
 
   function rememberOriginal() {
@@ -384,6 +386,7 @@ function initNoteEdit() {
 
   window.__noteEdit = Object.freeze({
     isRecordingBusy: dictationBusy,
+    releaseDictationRecorder: () => closePanel(),
     finishDictationMessage: () => strings().finishDictation,
     captureDraft: () => consultation,
     restoreDraft(draft) {

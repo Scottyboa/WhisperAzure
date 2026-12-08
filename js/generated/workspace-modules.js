@@ -4,6 +4,7 @@ import * as shared1 from "../features/autocopy-help.js";
 import * as shared2 from "../core/text-performance.js";
 import * as shared3 from "../languageLoader.js";
 import * as shared4 from "../core/soniox-vad-drain.js?v=20261205-batch-wav-16k";
+import { normalizeHistoryTitle } from "../core/workspace-history-store.js?v=20261208-keys-history";
 const factories = Object.create(null);
 factories["features/provider-persistence.js"] = (context, load, loadAsync) => {
 const { window, document, sessionStorage, localStorage, setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame, MutationObserver, ResizeObserver } = context;
@@ -6040,6 +6041,10 @@ function initRecordingCost() {
     window.dispatchEvent(new window.CustomEvent('recording-cost:changed', { detail: getSnapshot() }));
   }
   function cancelLookup() { lookup?.abort(); lookup = null; }
+  function releaseCredentials() {
+    cancelLookup();
+    recording?.requests.forEach(request => { request.apiKey = null; });
+  }
   function clear() {
     cancelLookup();
     recording = null;
@@ -6206,7 +6211,7 @@ function initRecordingCost() {
     }
     changed();
   }
-  const api = { getSnapshot, getSessionId: () => recording?.id, register, update, finish, noteStarted, captureDraft, restoreDraft, clear };
+  const api = { getSnapshot, getSessionId: () => recording?.id, register, update, finish, noteStarted, captureDraft, restoreDraft, clear, releaseCredentials };
   window.__recordingCost = api;
   window.addEventListener('recording:lifecycle', ({ detail }) => {
     if (detail.phase === 'starting') start();
@@ -14803,6 +14808,15 @@ const STRINGS = {
   },
 };
 
+const TITLE_TEXT = {
+  en: ["Title", "Save", "Could not save the title."],
+  no: ["Tittel", "Lagre", "Kunne ikke lagre tittelen."],
+  sv: ["Titel", "Spara", "Titeln kunde inte sparas."],
+  de: ["Titel", "Speichern", "Der Titel konnte nicht gespeichert werden."],
+  fr: ["Titre", "Enregistrer", "Impossible d’enregistrer le titre."],
+  it: ["Titolo", "Salva", "Impossibile salvare il titolo."],
+};
+
 let historyRecord = { entries: [], nextSequence: 1 };
 let persistSharedHistory = null;
 let loadSharedHistoryEntry = null;
@@ -14889,6 +14903,7 @@ function normalizeStoredEntry(raw) {
     sequence,
     createdAt,
     kind: raw.kind === "transcript" ? "transcript" : "note",
+    customTitle: normalizeHistoryTitle(raw.customTitle),
     promptSlot: String(raw.promptSlot || ""),
     promptLabel: String(raw.promptLabel || ""),
     usedPrompt: raw.usedPrompt !== false,
@@ -14985,14 +15000,14 @@ function buildStoragePayload() {
   });
 }
 
-function persistHistory() {
-  if (persistSharedHistory) return persistSharedHistory();
+function persistHistory({ keepAll = false } = {}) {
+  if (persistSharedHistory) return persistSharedHistory({ keepAll });
   while (true) {
     try {
       sessionStorage.setItem(STORAGE_KEY, buildStoragePayload());
       return true;
     } catch (error) {
-      if (!state.entries.length) {
+      if (keepAll || !state.entries.length) {
         console.warn("[note-history] session storage is unavailable.");
         return false;
       }
@@ -15250,6 +15265,10 @@ function syncModalEntryMetrics(entry) {
 }
 
 function getEntryTitle(entry) {
+  return normalizeHistoryTitle(entry.customTitle) || getDefaultEntryTitle(entry);
+}
+
+function getDefaultEntryTitle(entry) {
   const label = entry.kind === "transcript" ? strings().transcript : strings().note;
   return `${label} ${entry.sequence}`;
 }
@@ -15322,6 +15341,17 @@ function syncModalContent() {
     ? state.activeEntryBody
     : null;
   const entry = body ? { ...metadata, ...body } : metadata;
+  const editor = byId("noteHistoryCustomTitle");
+  if (editor) {
+    const persistedTitle = normalizeHistoryTitle(entry.customTitle);
+    // Preserve unsaved typing when another chunk updates the history metrics.
+    if (editor.dataset.entryId !== entry.id || editor.value === editor.dataset.savedTitle) {
+      editor.value = persistedTitle;
+    }
+    editor.dataset.entryId = entry.id;
+    editor.dataset.savedTitle = persistedTitle;
+    editor.placeholder = getDefaultEntryTitle(entry);
+  }
 
   const title = byId("noteHistoryModalTitle");
   const transcript = byId("noteHistoryTranscript");
@@ -15438,6 +15468,10 @@ async function openEntry(entryId) {
     return;
   }
 
+  const editor = byId("noteHistoryCustomTitle");
+  if (editor) delete editor.dataset.entryId;
+  const titleStatus = byId("noteHistoryTitleStatus");
+  if (titleStatus) titleStatus.textContent = "";
   state.activeEntryBody = {
     id: entry.id,
     transcript: String(entry.transcript || ""),
@@ -15536,6 +15570,38 @@ function confirmDeleteEntry() {
   }
   renderHistory();
   focusAfterDeleteConfirmation(pending);
+}
+
+function saveEntryTitle(event) {
+  event.preventDefault();
+  const editor = byId("noteHistoryCustomTitle");
+  const status = byId("noteHistoryTitleStatus");
+  const entryId = state.activeEntryId;
+  if (!editor || editor.dataset.entryId !== entryId) return;
+
+  const title = normalizeHistoryTitle(editor.value);
+  const manager = !window.__workspacePresetFrame && window.__workspacePresets;
+  let saved = false;
+  if (manager?.renameHistoryEntry) {
+    saved = manager.renameHistoryEntry(entryId, title);
+  } else {
+    const entry = state.entries.find(item => item.id === entryId);
+    if (entry) {
+      const previous = entry.customTitle;
+      entry.customTitle = title;
+      saved = persistHistory({ keepAll: true });
+      if (saved) notifyLocalHistoryUpdated("entry-renamed");
+      else entry.customTitle = previous;
+    }
+  }
+
+  if (status) status.textContent = saved ? "" : (TITLE_TEXT[state.language] || TITLE_TEXT.en)[2];
+  if (saved) {
+    editor.value = title;
+    editor.dataset.savedTitle = title;
+    renderHistory();
+    syncModalContent();
+  }
 }
 
 function clearVisibleHistory() {
@@ -15690,6 +15756,9 @@ function addTranscriptToLog() {
 function updateLanguage(language) {
   state.language = normalizeLanguage(language);
   const copy = strings();
+  const [titleLabel, titleSave] = TITLE_TEXT[state.language] || TITLE_TEXT.en;
+  if (byId("noteHistoryTitleLabel")) byId("noteHistoryTitleLabel").textContent = titleLabel;
+  if (byId("noteHistorySaveTitle")) byId("noteHistorySaveTitle").textContent = titleSave;
 
   const title = byId("noteHistoryTitle");
   const clearButton = byId("noteHistoryClearButton");
@@ -15787,6 +15856,7 @@ function updateRecordingCostInHistory(snapshot) {
 }
 
 function bindEvents() {
+  byId("noteHistoryTitleForm")?.addEventListener("submit", saveEntryTitle);
   byId("noteHistoryDeleteButton")?.addEventListener("click", () => requestDeleteEntry(state.activeEntryId));
   byId("noteHistoryDeleteYes")?.addEventListener("click", confirmDeleteEntry);
   byId("noteHistoryDeleteNo")?.addEventListener("click", () => cancelPendingDelete());
@@ -19228,6 +19298,7 @@ async function deleteSonioxResourcePath(resource, kind, id, retries = 2) {
   const label = `${kind} ${id}`;
 
   for (let attempt = 0; attempt <= retries; attempt += 1) {
+    if (!resource.apiKey) return false;
     try {
       const response = await fetchWithTimeout(
         `${resource.baseUrl}/${path}/${id}`,
@@ -19316,7 +19387,7 @@ async function flushCompletedSonioxResourcesIfIdle(reason = 'state-change') {
       // previous flush that overlapped this snapshot.
       if (!coordinator.pendingResources.has(token)) continue;
       const remaining = await deleteCompletedSonioxResource(resource);
-      if (remaining) coordinator.pendingResources.set(token, remaining);
+      if (remaining?.apiKey) coordinator.pendingResources.set(token, remaining);
       else coordinator.pendingResources.delete(token);
     }
   } finally {

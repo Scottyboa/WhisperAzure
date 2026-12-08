@@ -14,6 +14,10 @@ function normalizeNoteCostUsd(value) {
   return Number.isFinite(cost) && cost >= 0 ? cost : null;
 }
 
+export function normalizeHistoryTitle(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
 function normalizeEntry(raw) {
   if (!raw || typeof raw !== "object") return null;
   const sequence = Number(raw.sequence);
@@ -24,6 +28,7 @@ function normalizeEntry(raw) {
     sequence,
     createdAt,
     kind: raw.kind === "transcript" ? "transcript" : "note",
+    customTitle: normalizeHistoryTitle(raw.customTitle),
     promptSlot: String(raw.promptSlot || ""),
     promptLabel: String(raw.promptLabel || ""),
     usedPrompt: raw.usedPrompt !== false,
@@ -76,11 +81,12 @@ export function createWorkspaceHistoryStore(storage) {
     return groups.get(groupId);
   }
 
-  function persist(groupId) {
+  function persist(groupId, { keepAll = false } = {}) {
     const record = ensure(groupId);
     // Keep the newest entries when a browser has an unusually small session quota.
     // The in-memory record remains available even if storage is disabled.
-    for (let count = record.entries.length; count >= 0; count -= 1) {
+    const minimum = keepAll ? record.entries.length : 0;
+    for (let count = record.entries.length; count >= minimum; count -= 1) {
       try {
         storage.setItem(HISTORY_PREFIX + groupId, JSON.stringify({
           version: 3,
@@ -100,6 +106,15 @@ export function createWorkspaceHistoryStore(storage) {
   return {
     ensure,
     persist,
+    rename(groupId, entryId, title) {
+      const entry = ensure(groupId).entries.find(item => item.id === entryId);
+      if (!entry) return false;
+      const previous = entry.customTitle;
+      entry.customTitle = normalizeHistoryTitle(title);
+      if (persist(groupId, { keepAll: true })) return true;
+      entry.customTitle = previous;
+      return false;
+    },
     snapshot(groupId) {
       const record = ensure(groupId);
       return { entries: record.entries.map((entry) => ({ ...entry })), nextSequence: record.nextSequence };

@@ -414,6 +414,7 @@ async function deleteSonioxResourcePath(resource, kind, id, retries = 2) {
   const label = `${kind} ${id}`;
 
   for (let attempt = 0; attempt <= retries; attempt += 1) {
+    if (!resource.apiKey) return false;
     try {
       const response = await fetchWithTimeout(
         `${resource.baseUrl}/${path}/${id}`,
@@ -502,7 +503,7 @@ async function flushCompletedSonioxResourcesIfIdle(reason = 'state-change') {
       // previous flush that overlapped this snapshot.
       if (!coordinator.pendingResources.has(token)) continue;
       const remaining = await deleteCompletedSonioxResource(resource);
-      if (remaining) coordinator.pendingResources.set(token, remaining);
+      if (remaining?.apiKey) coordinator.pendingResources.set(token, remaining);
       else coordinator.pendingResources.delete(token);
     }
   } finally {

@@ -1,5 +1,5 @@
 import { getRecordingLifecycle, resetRecordingLifecycle } from '../core/recording-lifecycle.js';
-import { initRecordingCost } from '../core/recording-cost.js';
+import { initRecordingCost } from '../core/recording-cost.js?v=20261208-keys-history';
 import { resolveTranscribeModulePath } from '../core/provider-registry.js';
 import { disposeWorkspaceResources } from '../core/workspace-disposal.js';
 
@@ -89,7 +89,7 @@ window.__configureNoteEditDictation = async (next) => {
   status.textContent = '';
   transcript.value = '';
   const path = resolveTranscribeModulePath(next.provider, { sonioxSpeakerLabels: 'off' });
-  const module = await import(new URL(`${path}?v=20261207-soniox-empty`, new URL('../', import.meta.url)));
+  const module = await import(new URL(`${path}?v=20261208-keys-history`, new URL('../', import.meta.url)));
   if (disposed) return;
   engine = module;
 

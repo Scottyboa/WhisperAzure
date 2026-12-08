@@ -1,10 +1,11 @@
-import { normalizeOpenAiModel, normalizeRequestyModel, normalizeRequestyNanoReasoning } from '../core/provider-registry.js';
+import { getTranscribeActiveApiKeyStorageKey, normalizeOpenAiModel, normalizeRequestyModel, normalizeRequestyNanoReasoning } from '../core/provider-registry.js';
 import { sanitizeTranslatorConfig } from './translator-mode.js';
 import { PromptManager } from "../promptManager.js";
 import { PromptCloudBackup } from "./prompt-cloud-backup.js";
 import { CloudBackupSession } from "./cloud-backup-session.js";
 import { registerWorkspaceDisposer } from "../core/workspace-disposal.js";
-import { createWorkspaceHistoryStore } from "../core/workspace-history-store.js";
+import { createWorkspaceHistoryStore } from "../core/workspace-history-store.js?v=20261208-keys-history";
+import { initSessionKeysUi } from "./session-keys-ui.js?v=20261208-keys-history";
 import { clearPreviousHistoryStorage } from "../core/history-privacy.js";
 import { captureModelReasoningSettings, restoreModelReasoningSettings, sanitizeModelReasoningPreferences } from "../core/model-reasoning-memory.js";
 
@@ -462,6 +463,16 @@ function initFrameRuntime() {
       applyDraft(window, document, { fields: Object.fromEntries(DRAFT_FIELD_IDS.map((key) => [key, ""])) });
       try { sessionStorage.removeItem(DRAFT_KEY); } catch {}
     },
+    async refreshCredentials({ cleared }) {
+      const app = window.__app;
+      const provider = app?.getSelectedTranscribeProvider?.() || document.getElementById("transcribeProvider")?.value;
+      const key = sessionStorage.getItem(getTranscribeActiveApiKeyStorageKey(provider));
+      if (key) sessionStorage.setItem("user_api_key", key);
+      else sessionStorage.removeItem("user_api_key");
+      if (cleared) window.__recordingCost?.releaseCredentials?.();
+      await window.__noteEdit?.releaseDictationRecorder?.();
+      await app?.initRecordingProvider?.(provider);
+    },
     getSnapshot: () => getRuntimeSnapshot(window, document),
     getHistorySnapshot: () => window.__noteHistory?.getSnapshot?.() || { entries: [], nextSequence: 1 },
     clearHistory: (options = {}) => window.__noteHistory?.clearLocal?.(options) !== false,
@@ -599,6 +610,7 @@ function initTopLevelManager() {
   let lastGeneralTerms = String(document.getElementById("redactorGeneralTerms")?.value || "");
   let configTimer = 0;
   let workspaceMutationPending = false;
+  let credentialsLocked = false;
   let managerDisposed = false;
   let modalState = { mode: "", provider: "", bundle: null, legacyPasswordMode: false };
   const originalActions = {};
@@ -657,6 +669,30 @@ function initTopLevelManager() {
     }
   }
   installAppDelegation();
+  initSessionKeysUi({
+    language: lang,
+    isBusy: () => workspaceMutationPending || allBusy() ||
+      Boolean(window.__sonioxBatchCleanupCoordinatorV1?.activeJobs?.size),
+    setLocked(locked) {
+      credentialsLocked = locked;
+      frameHost.inert = locked;
+    },
+    async refreshWorkspaces(options) {
+      if (options.cleared) {
+        const cleanup = window.__sonioxBatchCleanupCoordinatorV1;
+        cleanup?.pendingResources.forEach(resource => { resource.apiKey = null; });
+        cleanup?.pendingResources.clear();
+        if (cleanup) cleanup.cleanupRequested = false;
+        window.__recordingCost?.releaseCredentials?.();
+      }
+      await Promise.all([...runtimes.values()].map(runtime =>
+        runtime.frame?.contentWindow?.__workspacePresetBridge?.refreshCredentials(options)
+      ));
+      render();
+      notifyHub();
+    },
+  });
+
   // The shell history view follows whichever isolated Workspace is active.
   bindHistoryRuntime(activeId, window.__noteHistory);
   applyActiveWorkspace({ applySavedConfig: true });
@@ -750,6 +786,12 @@ function initTopLevelManager() {
     getHistorySnapshot(presetId = activeId) {
       const requestedId = String(presetId || activeId);
       return mergedHistoryForGroup(requestedId);
+    },
+    renameHistoryEntry(entryId, title, presetId = activeId) {
+      if (!findDefinition(presetId)) return false;
+      if (!historyStore.rename(historyGroupIdFor(presetId), entryId, title)) return false;
+      notifyHistoryGroup(presetId, "entry-renamed");
+      return true;
     },
     deleteHistoryEntry(entryId, presetId = activeId) {
       const requestedId = String(presetId || activeId);
@@ -944,6 +986,7 @@ function initTopLevelManager() {
   }
   function runtimeAction(runtime, actionName, ...args) {
     if (!runtime?.ready || runtime.disposing || runtime.disposed) return false;
+    if (credentialsLocked && ["startRecording", "triggerGenerateNote"].includes(actionName)) return false;
     if (workspaceMutationPending && !String(actionName).startsWith("get")) return false;
     return runtime.win?.__workspacePresetBridge?.runAction(actionName, ...args) ?? false;
   }
@@ -1008,7 +1051,7 @@ function initTopLevelManager() {
     const groupId = historyGroupIdFor(id);
     historyApi?.bindShared?.(
       getHistoryRecord(id),
-      () => historyStore.persist(groupId),
+      options => historyStore.persist(groupId, options),
       (entryId) => historyStore.loadEntry(groupId, entryId)
     );
     return true;
