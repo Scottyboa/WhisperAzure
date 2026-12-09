@@ -14818,12 +14818,12 @@ const TITLE_TEXT = {
 };
 
 const RECORDING_TITLE_TEXT = {
-  en: ["History title", "Optional", "Give the saved note a title in History. Leave blank to use the usual numbered title."],
-  no: ["Tittel i historikk", "Valgfritt", "Gi det lagrede notatet en tittel i historikken. La feltet stå tomt for å bruke den vanlige nummererte tittelen."],
-  sv: ["Historiktitel", "Valfritt", "Ge den sparade anteckningen en titel i historiken. Lämna fältet tomt för att använda den vanliga numrerade titeln."],
-  de: ["Verlaufstitel", "Optional", "Geben Sie der gespeicherten Notiz einen Titel im Verlauf. Lassen Sie das Feld leer, um den üblichen nummerierten Titel zu verwenden."],
-  fr: ["Titre dans l’historique", "Facultatif", "Donnez un titre à la note enregistrée dans l’historique. Laissez le champ vide pour utiliser le titre numéroté habituel."],
-  it: ["Titolo nella cronologia", "Facoltativo", "Assegna un titolo alla nota salvata nella cronologia. Lascia il campo vuoto per usare il consueto titolo numerato."],
+  en: ["History title", "Optional", "Name the saved note or transcript in History. Leave blank to use the usual numbered title."],
+  no: ["Tittel i historikk", "Valgfritt", "Gi det lagrede notatet eller transkripsjonen en tittel i historikken. La feltet stå tomt for å bruke den vanlige nummererte tittelen."],
+  sv: ["Historiktitel", "Valfritt", "Ge den sparade anteckningen eller transkriptionen en titel i historiken. Lämna fältet tomt för att använda den vanliga numrerade titeln."],
+  de: ["Verlaufstitel", "Optional", "Geben Sie der gespeicherten Notiz oder Transkription einen Titel im Verlauf. Lassen Sie das Feld leer, um den üblichen nummerierten Titel zu verwenden."],
+  fr: ["Titre dans l’historique", "Facultatif", "Donnez un titre à la note ou à la transcription enregistrée dans l’historique. Laissez le champ vide pour utiliser le titre numéroté habituel."],
+  it: ["Titolo nella cronologia", "Facoltativo", "Assegna un titolo alla nota o alla trascrizione salvata nella cronologia. Lascia il campo vuoto per usare il consueto titolo numerato."],
 };
 
 let historyRecord = { entries: [], nextSequence: 1 };
@@ -15742,6 +15742,7 @@ function addTranscriptToLog() {
     createdAt,
     kind: "transcript",
     transcript,
+    customTitle: normalizeHistoryTitle(byId("recordingHistoryTitle")?.value),
     supplementary: "",
     note: "",
     promptSlot: "",
