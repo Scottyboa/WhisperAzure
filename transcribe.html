@@ -1045,7 +1045,23 @@
     .supp-row-left {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 8px;
+    }
+    .recording-history-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .recording-history-title input {
+      box-sizing: border-box;
+      inline-size: clamp(7rem, 15vw, 12rem);
+      min-width: 0;
+      padding: 4px 7px;
+      border: 1px solid #aebfb7;
+      border-radius: 6px;
+      font: inherit;
+      font-size: 12px;
     }
     .auto-clear-label {
       font-size: 12px;
@@ -2822,7 +2838,7 @@
         </div>
         <!-- Supplementary / Redactor toolbar -->
         <div class="supp-toolbar">
-          <!-- Left side: Auto clear + Supplementary date controls -->
+          <!-- Left side: Auto clear, Date, and History title -->
           <div class="supp-row-left">
             <div class="auto-clear-toggle" aria-label="Auto clear supplementary information">
               <label class="switch" title="Auto clear">
@@ -2863,6 +2879,13 @@
                 Removes that date line from Supplementary information.
               </span>
             </span>
+            <div class="recording-history-title">
+              <label id="recordingHistoryTitleLabel" class="auto-clear-label" for="recordingHistoryTitle">History title</label>
+              <input id="recordingHistoryTitle" type="text" placeholder="Optional" autocomplete="off" aria-describedby="recordingHistoryTitleTooltip">
+              <span id="recordingHistoryTitleHelp" class="help-tip" tabindex="0" aria-label="History title" aria-describedby="recordingHistoryTitleTooltip">?
+                <span id="recordingHistoryTitleTooltip" class="help-tip-content" role="tooltip">Give the saved note a title in History. Leave blank to use the usual numbered title.</span>
+              </span>
+            </div>
           </div>
 
           <!-- Right side: Redactor toggle + supplementary clear -->
@@ -3704,7 +3727,7 @@
   <dialog id="sessionKeysImport" aria-label="Import keys"></dialog>
 
   <!-- Per-workspace history of the 50 most recent successfully generated primary notes -->
-  <script type="module" src="./js/features/note-history.js?v=20261208-history-save-close"></script>
+  <script type="module" src="./js/features/note-history.js?v=20261209-recording-history-title"></script>
 
   <!-- Page-owned field feedback helpers (kept after main boot on purpose) -->
   <script type="module" src="./js/features/field-feedback.js"></script>
@@ -3713,7 +3736,7 @@
   <!-- Concurrent preset workspaces, preset backup, and preset toolbar. -->
   <script type="module" src="./js/features/translator-mode.js"></script>
   <script type="module" src="./js/features/note-edit.js?v=20261208-keys-history"></script>
-  <script type="module" src="./js/features/workspace-presets.js?v=20261208-history-save-close"></script>
+  <script type="module" src="./js/features/workspace-presets.js?v=20261209-recording-history-title"></script>
 
 
 

@@ -14817,6 +14817,15 @@ const TITLE_TEXT = {
   it: ["Titolo", "Salva", "Impossibile salvare il titolo."],
 };
 
+const RECORDING_TITLE_TEXT = {
+  en: ["History title", "Optional", "Give the saved note a title in History. Leave blank to use the usual numbered title."],
+  no: ["Tittel i historikk", "Valgfritt", "Gi det lagrede notatet en tittel i historikken. La feltet stå tomt for å bruke den vanlige nummererte tittelen."],
+  sv: ["Historiktitel", "Valfritt", "Ge den sparade anteckningen en titel i historiken. Lämna fältet tomt för att använda den vanliga numrerade titeln."],
+  de: ["Verlaufstitel", "Optional", "Geben Sie der gespeicherten Notiz einen Titel im Verlauf. Lassen Sie das Feld leer, um den üblichen nummerierten Titel zu verwenden."],
+  fr: ["Titre dans l’historique", "Facultatif", "Donnez un titre à la note enregistrée dans l’historique. Laissez le champ vide pour utiliser le titre numéroté habituel."],
+  it: ["Titolo nella cronologia", "Facoltativo", "Assegna un titolo alla nota salvata nella cronologia. Lascia il campo vuoto per usare il consueto titolo numerato."],
+};
+
 let historyRecord = { entries: [], nextSequence: 1 };
 let persistSharedHistory = null;
 let loadSharedHistoryEntry = null;
@@ -15401,6 +15410,7 @@ function toggleRestoreMenu() {
 
 function historyEntryText(entry) {
   return {
+    customTitle: normalizeHistoryTitle(entry?.customTitle),
     transcript: String(entry?.transcript || ""),
     supplementary: String(entry?.supplementary || ""),
     note: String(entry?.note || ""),
@@ -15651,6 +15661,7 @@ function capturePendingRun() {
   state.pendingRun = {
     transcript,
     supplementary,
+    customTitle: normalizeHistoryTitle(byId("recordingHistoryTitle")?.value),
     promptSlot,
     promptLabel,
     usedPrompt,
@@ -15682,6 +15693,7 @@ function addFinishedNote(detail) {
     transcript,
     supplementary,
     note,
+    customTitle: state.pendingRun?.customTitle ?? normalizeHistoryTitle(byId("recordingHistoryTitle")?.value),
     promptSlot: String(state.pendingRun?.promptSlot || ""),
     promptLabel: String(state.pendingRun?.promptLabel || ""),
     usedPrompt: state.pendingRun?.usedPrompt !== false,
@@ -15756,6 +15768,14 @@ function updateLanguage(language) {
   const [titleLabel, titleSave] = TITLE_TEXT[state.language] || TITLE_TEXT.en;
   if (byId("noteHistoryTitleLabel")) byId("noteHistoryTitleLabel").textContent = titleLabel;
   if (byId("noteHistorySaveTitle")) byId("noteHistorySaveTitle").textContent = titleSave;
+  const [recordingLabel, recordingPlaceholder, recordingHelp] = RECORDING_TITLE_TEXT[state.language] || RECORDING_TITLE_TEXT.en;
+  const recordingTitle = byId("recordingHistoryTitle");
+  const recordingTitleLabel = byId("recordingHistoryTitleLabel");
+  const recordingTitleTooltip = byId("recordingHistoryTitleTooltip");
+  if (recordingTitleLabel) recordingTitleLabel.textContent = recordingLabel;
+  if (recordingTitle) recordingTitle.placeholder = recordingPlaceholder;
+  if (recordingTitleTooltip) recordingTitleTooltip.textContent = recordingHelp;
+  byId("recordingHistoryTitleHelp")?.setAttribute("aria-label", recordingLabel);
 
   const title = byId("noteHistoryTitle");
   const clearButton = byId("noteHistoryClearButton");
@@ -15811,6 +15831,12 @@ function handleRecordingLifecycle(event) {
   const phase = String(event?.detail?.phase || "");
   if (phase === "starting") {
     state.currentRecordingDurationMs = null;
+  } else if (phase === "recording" && event.detail.action === "start") {
+    const title = byId("recordingHistoryTitle");
+    if (title?.value) {
+      title.value = "";
+      title.dispatchEvent(new Event("input", { bubbles: true }));
+    }
   } else if (phase === "stopping" || phase === "stopped") {
     state.currentRecordingDurationMs = getLiveRecordingDurationMs();
   } else if (phase === "aborted" || phase === "error" || phase === "idle") {

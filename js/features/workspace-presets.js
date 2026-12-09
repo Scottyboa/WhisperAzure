@@ -41,7 +41,7 @@ const CHECKBOX_IDS = [
 ];
 
 const DRAFT_FIELD_IDS = [
-  "transcription", "supplementaryInfo", "generatedNote",
+  "transcription", "supplementaryInfo", "generatedNote", "recordingHistoryTitle",
   "secondarySourceText", "secondaryGeneratedNote", "redactorTerms",
   "redactorOcrRawOutput", "redactorBirthdateInput",
 ];
@@ -997,6 +997,7 @@ function initTopLevelManager() {
       fields: {
         transcription: String(entry?.transcript || ""),
         supplementaryInfo: String(entry?.supplementary || ""),
+        recordingHistoryTitle: String(entry?.customTitle || ""),
         generatedNote: String(entry?.note || ""),
       },
       preserveSupplementaryDate: true,
