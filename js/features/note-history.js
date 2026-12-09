@@ -1184,7 +1184,7 @@ function flashAddToLogConfirmation() {
   }, 1200);
 }
 
-function addTranscriptToLog() {
+function addTranscriptToLog({ clearTitle = false } = {}) {
   const transcript = String(byId("transcription")?.value || "").trim();
   if (!transcript) {
     syncAddToLogButton();
@@ -1213,7 +1213,8 @@ function addTranscriptToLog() {
   state.nextSequence += 1;
   state.entries.unshift(entry);
   state.entries = state.entries.slice(0, MAX_ENTRIES);
-  persistHistory();
+  const saved = persistHistory();
+  if (clearTitle && saved && state.entries.includes(entry)) clearRecordingHistoryTitle();
   renderHistory();
   notifyLocalHistoryUpdated("transcript-entry-added");
   flashAddToLogConfirmation();
@@ -1285,16 +1286,19 @@ function updateLanguage(language) {
   syncAddToLogButton();
 }
 
+function clearRecordingHistoryTitle() {
+  const title = byId("recordingHistoryTitle");
+  if (!title?.value) return;
+  title.value = "";
+  title.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
 function handleRecordingLifecycle(event) {
   const phase = String(event?.detail?.phase || "");
   if (phase === "starting") {
     state.currentRecordingDurationMs = null;
   } else if (phase === "recording" && event.detail.action === "start") {
-    const title = byId("recordingHistoryTitle");
-    if (title?.value) {
-      title.value = "";
-      title.dispatchEvent(new Event("input", { bubbles: true }));
-    }
+    clearRecordingHistoryTitle();
   } else if (phase === "stopping" || phase === "stopped") {
     state.currentRecordingDurationMs = getLiveRecordingDurationMs();
   } else if (phase === "aborted" || phase === "error" || phase === "idle") {
@@ -1351,7 +1355,7 @@ function bindEvents() {
   window.addEventListener("recording-cost:changed", event => updateRecordingCostInHistory(event.detail));
   byId("noteHistoryCollapseButton")?.addEventListener("click", toggleCollapsedState);
   byId("noteHistoryClearButton")?.addEventListener("click", clearVisibleHistory);
-  byId("addTranscriptToLogButton")?.addEventListener("click", addTranscriptToLog);
+  byId("addTranscriptToLogButton")?.addEventListener("click", () => addTranscriptToLog());
   byId("transcription")?.addEventListener("input", syncAddToLogButton);
   byId("clearTranscriptionButton")?.addEventListener("click", handleTranscriptClear);
   byId("noteHistoryModalClose")?.addEventListener("click", closeModal);

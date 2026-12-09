@@ -10035,27 +10035,27 @@ const registerWorkspaceDisposer = load("core/workspace-disposal.js")["registerWo
     const REDACTOR_AUTOLOG_STRINGS = {
       en: {
         label: 'Auto-log',
-        help: 'Automatically adds the transcript to history after redaction. Only the transcript is saved; Supplementary information and Note are not included.',
+        help: 'Saves the redacted transcript to History with the title you entered, then clears the title field. Supplementary information and the note are excluded.',
       },
       no: {
         label: 'Auto-logg',
-        help: 'Legger automatisk transkripsjonen til i historikken etter sladding. Bare transkripsjonen lagres; tilleggsinformasjon og notat tas ikke med.',
+        help: 'Lagrer den sladdede transkripsjonen i historikken med tittelen du skrev inn, og tømmer deretter tittelfeltet. Tilleggsinformasjon og notat tas ikke med.',
       },
       sv: {
         label: 'Auto-logg',
-        help: 'Lägger automatiskt till transkriptionen i historiken efter maskering. Endast transkriptionen sparas; kompletterande information och anteckning ingår inte.',
+        help: 'Sparar den maskerade transkriptionen i historiken med titeln du angav och tömmer sedan titelfältet. Kompletterande information och anteckningen ingår inte.',
       },
       de: {
         label: 'Auto-Protokoll',
-        help: 'Fügt das Transkript nach der Schwärzung automatisch zum Verlauf hinzu. Nur das Transkript wird gespeichert; Zusatzinformationen und Notiz werden nicht übernommen.',
+        help: 'Speichert das geschwärzte Transkript mit dem eingegebenen Titel im Verlauf und leert anschließend das Titelfeld. Zusatzinformationen und die Notiz werden nicht übernommen.',
       },
       fr: {
         label: 'Journal auto',
-        help: 'Ajoute automatiquement la transcription à l’historique après masquage. Seule la transcription est enregistrée ; les informations complémentaires et la note ne sont pas incluses.',
+        help: 'Enregistre la transcription masquée dans l’historique avec le titre saisi, puis vide le champ du titre. Les informations complémentaires et la note sont exclues.',
       },
       it: {
         label: 'Log automatico',
-        help: 'Aggiunge automaticamente la trascrizione alla cronologia dopo l’oscuramento. Viene salvata solo la trascrizione; le informazioni supplementari e la nota non sono incluse.',
+        help: 'Salva la trascrizione oscurata nella cronologia con il titolo inserito, poi svuota il campo del titolo. Le informazioni supplementari e la nota sono escluse.',
       },
     };
 
@@ -12016,7 +12016,7 @@ const registerWorkspaceDisposer = load("core/workspace-disposal.js")["registerWo
         // Save the completed output before clipboard work can yield. Reuse the
         // transcript-only history action and skip an invalid no-terms attempt.
         if (redactorAutoLogToggle?.checked && (replacedAny || terms.length)) {
-          window.__noteHistory?.addTranscriptToLog?.();
+          window.__noteHistory?.addTranscriptToLog?.({ clearTitle: true });
         }
 
         if (redactorAutocopyToggle?.checked && (transcriptionEl?.value || '').trim()) {
@@ -15727,7 +15727,7 @@ function flashAddToLogConfirmation() {
   }, 1200);
 }
 
-function addTranscriptToLog() {
+function addTranscriptToLog({ clearTitle = false } = {}) {
   const transcript = String(byId("transcription")?.value || "").trim();
   if (!transcript) {
     syncAddToLogButton();
@@ -15756,7 +15756,8 @@ function addTranscriptToLog() {
   state.nextSequence += 1;
   state.entries.unshift(entry);
   state.entries = state.entries.slice(0, MAX_ENTRIES);
-  persistHistory();
+  const saved = persistHistory();
+  if (clearTitle && saved && state.entries.includes(entry)) clearRecordingHistoryTitle();
   renderHistory();
   notifyLocalHistoryUpdated("transcript-entry-added");
   flashAddToLogConfirmation();
@@ -15828,16 +15829,19 @@ function updateLanguage(language) {
   syncAddToLogButton();
 }
 
+function clearRecordingHistoryTitle() {
+  const title = byId("recordingHistoryTitle");
+  if (!title?.value) return;
+  title.value = "";
+  title.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
 function handleRecordingLifecycle(event) {
   const phase = String(event?.detail?.phase || "");
   if (phase === "starting") {
     state.currentRecordingDurationMs = null;
   } else if (phase === "recording" && event.detail.action === "start") {
-    const title = byId("recordingHistoryTitle");
-    if (title?.value) {
-      title.value = "";
-      title.dispatchEvent(new Event("input", { bubbles: true }));
-    }
+    clearRecordingHistoryTitle();
   } else if (phase === "stopping" || phase === "stopped") {
     state.currentRecordingDurationMs = getLiveRecordingDurationMs();
   } else if (phase === "aborted" || phase === "error" || phase === "idle") {
@@ -15894,7 +15898,7 @@ function bindEvents() {
   window.addEventListener("recording-cost:changed", event => updateRecordingCostInHistory(event.detail));
   byId("noteHistoryCollapseButton")?.addEventListener("click", toggleCollapsedState);
   byId("noteHistoryClearButton")?.addEventListener("click", clearVisibleHistory);
-  byId("addTranscriptToLogButton")?.addEventListener("click", addTranscriptToLog);
+  byId("addTranscriptToLogButton")?.addEventListener("click", () => addTranscriptToLog());
   byId("transcription")?.addEventListener("input", syncAddToLogButton);
   byId("clearTranscriptionButton")?.addEventListener("click", handleTranscriptClear);
   byId("noteHistoryModalClose")?.addEventListener("click", closeModal);

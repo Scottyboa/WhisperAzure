@@ -245,27 +245,27 @@ import { registerWorkspaceDisposer } from '../core/workspace-disposal.js';
     const REDACTOR_AUTOLOG_STRINGS = {
       en: {
         label: 'Auto-log',
-        help: 'Automatically adds the transcript to history after redaction. Only the transcript is saved; Supplementary information and Note are not included.',
+        help: 'Saves the redacted transcript to History with the title you entered, then clears the title field. Supplementary information and the note are excluded.',
       },
       no: {
         label: 'Auto-logg',
-        help: 'Legger automatisk transkripsjonen til i historikken etter sladding. Bare transkripsjonen lagres; tilleggsinformasjon og notat tas ikke med.',
+        help: 'Lagrer den sladdede transkripsjonen i historikken med tittelen du skrev inn, og tømmer deretter tittelfeltet. Tilleggsinformasjon og notat tas ikke med.',
       },
       sv: {
         label: 'Auto-logg',
-        help: 'Lägger automatiskt till transkriptionen i historiken efter maskering. Endast transkriptionen sparas; kompletterande information och anteckning ingår inte.',
+        help: 'Sparar den maskerade transkriptionen i historiken med titeln du angav och tömmer sedan titelfältet. Kompletterande information och anteckningen ingår inte.',
       },
       de: {
         label: 'Auto-Protokoll',
-        help: 'Fügt das Transkript nach der Schwärzung automatisch zum Verlauf hinzu. Nur das Transkript wird gespeichert; Zusatzinformationen und Notiz werden nicht übernommen.',
+        help: 'Speichert das geschwärzte Transkript mit dem eingegebenen Titel im Verlauf und leert anschließend das Titelfeld. Zusatzinformationen und die Notiz werden nicht übernommen.',
       },
       fr: {
         label: 'Journal auto',
-        help: 'Ajoute automatiquement la transcription à l’historique après masquage. Seule la transcription est enregistrée ; les informations complémentaires et la note ne sont pas incluses.',
+        help: 'Enregistre la transcription masquée dans l’historique avec le titre saisi, puis vide le champ du titre. Les informations complémentaires et la note sont exclues.',
       },
       it: {
         label: 'Log automatico',
-        help: 'Aggiunge automaticamente la trascrizione alla cronologia dopo l’oscuramento. Viene salvata solo la trascrizione; le informazioni supplementari e la nota non sono incluse.',
+        help: 'Salva la trascrizione oscurata nella cronologia con il titolo inserito, poi svuota il campo del titolo. Le informazioni supplementari e la nota sono escluse.',
       },
     };
 
@@ -2226,7 +2226,7 @@ import { registerWorkspaceDisposer } from '../core/workspace-disposal.js';
         // Save the completed output before clipboard work can yield. Reuse the
         // transcript-only history action and skip an invalid no-terms attempt.
         if (redactorAutoLogToggle?.checked && (replacedAny || terms.length)) {
-          window.__noteHistory?.addTranscriptToLog?.();
+          window.__noteHistory?.addTranscriptToLog?.({ clearTitle: true });
         }
 
         if (redactorAutocopyToggle?.checked && (transcriptionEl?.value || '').trim()) {
