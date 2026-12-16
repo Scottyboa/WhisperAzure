@@ -302,14 +302,14 @@ const NOTE_PROVIDER_REGISTRY = {
     modulePath: './requesty.js',
     initExportName: 'initRequestyGlm53Flash',
   },
-  'requesty-kimi-k3': {
-    id: 'requesty-kimi-k3',
-    label: 'Requesty Kimi K3',
+  'requesty-deepseek-v4-1-flash-1214': {
+    id: 'requesty-deepseek-v4-1-flash-1214',
+    label: 'Requesty DeepSeek V4.1 Flash 1214',
     uiProvider: 'requesty',
-    requestyModel: 'kimi-k3',
+    requestyModel: 'deepseek-v4.1-flash-1214',
     mode: DEFAULTS.noteMode,
     modulePath: './requesty.js',
-    initExportName: 'initRequestyKimiK3',
+    initExportName: 'initRequestyDeepSeekV41Flash1214',
   },
   'requesty-mistral-large-4': {
     id: 'requesty-mistral-large-4',
@@ -350,7 +350,7 @@ export const REQUESTY_ROUTE_IDS = Object.freeze({
   'deepseek-v4-pro-0813': 'tensorx/deepseek-v4-pro-0813',
   'deepseek-v4.1-flash': 'sference/deepseek-v4.1-flash',
   'glm-5.3-flash': 'melious/glm-5.3-flash',
-  'kimi-k3': 'nebius/kimi-k3',
+  'deepseek-v4.1-flash-1214': 'melious/deepseek-v4.1-flash-1214',
   'mistral-large-4': 'mistral/mistral-large-4',
 });
 
@@ -374,7 +374,7 @@ const REQUESTY_MODEL_OPTIONS = [
   { value: 'deepseek-v4-pro-0813', label: 'DeepSeek V4 Pro' },
   { value: 'deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash' },
   { value: 'glm-5.3-flash', label: 'GLM-5.3 Flash' },
-  { value: 'kimi-k3', label: 'Kimi K3' },
+  { value: 'deepseek-v4.1-flash-1214', label: 'DeepSeek V4.1 Flash 1214' },
   { value: 'mistral-large-4', label: 'Mistral Large 4' },
 ];
 
@@ -383,8 +383,6 @@ const REQUESTY_MODEL_OPTIONS = [
 // Requesty's Chat Completions gateway preserves four distinct GPT-5.6 effort
 // levels: low | medium | high | xhigh. Requesty currently normalizes `none`
 // to `low` and `max` to `high`, so those aliases are intentionally omitted.
-// Kimi K3 always reasons and accepts low | high | max. The upstream model
-// defaults to max when omitted, but the app intentionally defaults to low.
 // Mistral Large 4 uses its own none | high option set below.
 const REQUESTY_NANO_REASONING_OPTIONS = [
   { value: 'minimal', label: 'Minimal' },
@@ -436,10 +434,11 @@ const REQUESTY_GEMINI_REASONING_OPTIONS = [
   { value: 'high', label: 'High' },
 ];
 
-const REQUESTY_KIMI_K3_REASONING_OPTIONS = [
+// Melious lists all three effort values on its Requesty endpoint.
+const REQUESTY_DEEPSEEK_1214_REASONING_OPTIONS = [
   { value: 'low', label: 'Low' },
+  { value: 'medium', label: 'Medium' },
   { value: 'high', label: 'High' },
-  { value: 'max', label: 'Max' },
 ];
 
 // Mistral Large 4 exposes reasoning disabled or at high effort on the
@@ -463,6 +462,7 @@ const REQUESTY_DEEPSEEK_REASONING_OPTIONS = [
 const REQUESTY_DEEPSEEK_MODELS = new Set([
   'deepseek-v4-pro-0813',
   'deepseek-v4.1-flash',
+  'deepseek-v4.1-flash-1214',
 ]);
 
 const REQUESTY_GPT6_MODELS = new Set([
@@ -638,6 +638,7 @@ export function normalizeRequestyModel(value) {
   if (raw === 'claude-sonnet-5') return 'claude-sonnet-5-5';
   if (raw === 'gpt-6-sol' || raw === 'gpt-6.1-sol') return 'gpt-6.2-sol';
   if (raw === 'gemini-3.7-flash') return 'gemini-3.8-flash';
+  if (raw === 'kimi-k3') return 'deepseek-v4.1-flash-1214';
   return REQUESTY_MODEL_OPTIONS.some((item) => item.value === raw)
     ? raw
     : DEFAULTS.requestyModel;
@@ -654,10 +655,10 @@ export function listRequestyNanoReasoningOptions(
         ? REQUESTY_HAIKU55_REASONING_OPTIONS
         : normalizedModel === 'mistral-large-4'
           ? REQUESTY_MISTRAL_LARGE4_REASONING_OPTIONS
-          : REQUESTY_DEEPSEEK_MODELS.has(normalizedModel)
-            ? REQUESTY_DEEPSEEK_REASONING_OPTIONS
-            : normalizedModel === 'kimi-k3'
-              ? REQUESTY_KIMI_K3_REASONING_OPTIONS
+          : normalizedModel === 'deepseek-v4.1-flash-1214'
+            ? REQUESTY_DEEPSEEK_1214_REASONING_OPTIONS
+            : REQUESTY_DEEPSEEK_MODELS.has(normalizedModel)
+              ? REQUESTY_DEEPSEEK_REASONING_OPTIONS
               : REQUESTY_GEMINI_MODELS.has(normalizedModel)
                 ? REQUESTY_GEMINI_REASONING_OPTIONS
                 : REQUESTY_GPT6_MODELS.has(normalizedModel)
@@ -678,8 +679,7 @@ export function getDefaultRequestyReasoning(modelId = 'gpt-5-nano') {
     REQUESTY_DEEPSEEK_MODELS.has(normalizedModel)
   ) return 'low';
   return REQUESTY_GPT6_MODELS.has(normalizedModel) ||
-    REQUESTY_GEMINI_MODELS.has(normalizedModel) ||
-    normalizedModel === 'kimi-k3'
+    REQUESTY_GEMINI_MODELS.has(normalizedModel)
     ? 'low'
     : DEFAULTS.requestyNanoReasoning;
 }
@@ -765,6 +765,7 @@ export function normalizeNoteEffectiveProvider(value) {
   if (raw === 'openai-gpt6-sol' || raw === 'gpt-6-sol') return 'openai-gpt61-sol';
   // Migrate effective-provider ids saved before Gemini 3.8 replaced 3.7.
   if (raw === 'requesty-gemini37-flash') return 'requesty-gemini38-flash';
+  if (raw === 'requesty-kimi-k3') return 'requesty-deepseek-v4-1-flash-1214';
   // Existing workspaces keep Requesty selected when Sol is upgraded.
   if (raw === 'requesty-gpt6-sol' || raw === 'requesty-gpt61-sol') return 'requesty-gpt62-sol';
   // Retired direct OpenAI providers remain OpenAI and migrate to GPT-5.6 Sol.
@@ -962,7 +963,6 @@ export function getNoteUiVisibility({ provider, openaiModel, requestyModel } = {
       reqModel === 'gpt-5-nano' ||
       REQUESTY_GEMINI_MODELS.has(reqModel) ||
       REQUESTY_DEEPSEEK_MODELS.has(reqModel) ||
-      reqModel === 'kimi-k3' ||
       reqModel === 'mistral-large-4' ||
       REQUESTY_GPT6_MODELS.has(reqModel) ||
       REQUESTY_GPT56_MODELS.has(reqModel));
@@ -973,7 +973,7 @@ export function getNoteUiVisibility({ provider, openaiModel, requestyModel } = {
   // reasoning_effort to a thinking budget ("None" omits it), while GPT-5.5
   // uses the native OpenAI effort string. Claude Opus / Haiku 5.5, GPT-5 Nano,
   // GPT-5.6, GPT-6 Luna / GPT-6.1 Terra / GPT-6.2 Sol, Gemini 4 Carbon / Neon / Argon / Hydrogen and 3.8 Flash,
-  // DeepSeek V4 Pro/V4.1 Flash, Kimi K3 and Mistral Large 4 use the dedicated
+  // DeepSeek V4 Pro/V4.1 Flash and Mistral Large 4 use the dedicated
   // Requesty selector because their valid
   // option sets differ from the shared selector.
 

@@ -72,7 +72,7 @@ export const indexTranslations = {
     <li>Gemini 3.8 Flash</li>
     <li>DeepSeek V4 Pro</li>
     <li>DeepSeek V4.1 Flash</li>
-    <li>Kimi K3</li>
+    <li>DeepSeek V4.1 Flash 1214 (Melious, EU)</li>
     <li>Mistral Large 4</li>
   </ul>
 
@@ -97,7 +97,7 @@ export const indexTranslations = {
     <li><strong>Strong general-purpose choices:</strong> Claude Sonnet 5.5, GPT-6.1 Terra, GPT-5.6 Terra, GPT-5.5 and DeepSeek V4 Pro</li>
     <li><strong>Faster/value-oriented choices:</strong> Claude Haiku 5.5, GPT-5.6 Luna, Gemini 3.8 Flash and DeepSeek V4.1 Flash</li>
     <li><strong>Lowest-cost summarisation and preprocessing:</strong> GPT-5 Nano</li>
-    <li><strong>Additional alternatives:</strong> Kimi K3 and Mistral Large 4</li>
+    <li><strong>Additional alternatives:</strong> DeepSeek V4.1 Flash 1214 (Melious, EU) and Mistral Large 4</li>
   </ul>
   <p>Claude Opus 5.5 supports Low, Medium and High reasoning in the app; the default is Low.</p>
   <p>Claude Haiku 5.5 supports Off, Low, Medium and High reasoning; the default is Medium. Off disables thinking.</p>
@@ -265,7 +265,7 @@ This gives access to high-quality transcription and a curated selection of newer
 - Mistral Voxtral Mini Transcribe<br><br>
 
 <strong>Note-generation providers in the app</strong><br>
-- Requesty: Claude Opus 5.5, Claude Sonnet 5.5, Claude Haiku 5.5, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna, GPT-5.6 Sol, GPT-5.6 Terra, GPT-5.6 Luna, GPT-5.5, GPT-5 Nano, Gemini 4 Carbon (EU), Gemini 4 Neon, Gemini 4 Argon, Gemini 4 Hydrogen, Gemini 3.8 Flash, DeepSeek V4 Pro, DeepSeek V4.1 Flash, Kimi K3 and Mistral Large 4<br>
+- Requesty: Claude Opus 5.5, Claude Sonnet 5.5, Claude Haiku 5.5, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna, GPT-5.6 Sol, GPT-5.6 Terra, GPT-5.6 Luna, GPT-5.5, GPT-5 Nano, Gemini 4 Carbon (EU), Gemini 4 Neon, Gemini 4 Argon, Gemini 4 Hydrogen, Gemini 3.8 Flash, DeepSeek V4 Pro, DeepSeek V4.1 Flash, DeepSeek V4.1 Flash 1214 (Melious, EU) and Mistral Large 4<br>
 - OpenAI: GPT-6.1 Sol, GPT-6 Luna, GPT-5.6 Sol, GPT-5.6 Terra, GPT-5.6 Luna and GPT-5 Nano<br>
 - AWS Bedrock: Claude Haiku 4.5, Claude Sonnet 4.5/4.6 and Claude Opus 4.5/4.6/4.7<br>
 - Mistral: Mistral Large<br><br>
@@ -387,7 +387,7 @@ priceModalText: `
     <li>Gemini 3.8 Flash: approximately 0.825 / 4.125 USD (current 50% endpoint discount)</li>
     <li>DeepSeek V4 Pro: approximately 1.75 / 3.50 USD (cached input: 0.44 USD)</li>
     <li>DeepSeek V4.1 Flash: approximately 0.50 / 1.50 USD (cached input: 0.05 USD)</li>
-    <li>Kimi K3: approximately 3.00 / 15.00 USD</li>
+    <li>DeepSeek V4.1 Flash 1214 (Melious, EU): approximately 0.23 / 1.14 USD (cached input: 0.02 USD)</li>
     <li>Mistral Large 4: approximately 0.68 / 2.09 USD (current 50% endpoint discount; list price 1.36 / 4.18 USD)</li>
   </ul>
   <p>
@@ -494,6 +494,7 @@ export const transcribeTranslations = {
     context: "Context",
     input: "Input / 1M",
     output: "Output / 1M",
+    cachedInput: "Cached input",
     billing: "Billing",
     price: "Price",
     audioDuration: "Audio duration",

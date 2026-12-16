@@ -36,7 +36,7 @@ export const indexTranslations = {
   <p>Requesty ger tillgång till modeller från flera utvecklare genom en enda API-nyckel. Valen i appen är avsiktligt begränsade till utvalda driftsättningar som är avsedda för behandling inom EU, utan återanvändning för modellträning och med lämpliga inställningar för lagring.</p>
   <ul>
     <li>Claude Opus 5.5</li><li>Claude Sonnet 5.5</li>
-    <li>Claude Haiku 5.5</li><li>GPT-6.2 Sol</li><li>GPT-6.1 Terra</li><li>GPT-6 Luna</li><li>GPT-5.6 Sol</li><li>GPT-5.6 Terra</li><li>GPT-5.6 Luna</li><li>GPT-5.5</li><li>GPT-5 Nano</li><li>Gemini 4 Carbon (EU)</li><li>Gemini 4 Neon</li><li>Gemini 4 Argon</li><li>Gemini 4 Hydrogen</li><li>Gemini 3.8 Flash</li><li>DeepSeek V4 Pro</li><li>DeepSeek V4.1 Flash</li><li>Kimi K3</li><li>Mistral Large 4</li>
+    <li>Claude Haiku 5.5</li><li>GPT-6.2 Sol</li><li>GPT-6.1 Terra</li><li>GPT-6 Luna</li><li>GPT-5.6 Sol</li><li>GPT-5.6 Terra</li><li>GPT-5.6 Luna</li><li>GPT-5.5</li><li>GPT-5 Nano</li><li>Gemini 4 Carbon (EU)</li><li>Gemini 4 Neon</li><li>Gemini 4 Argon</li><li>Gemini 4 Hydrogen</li><li>Gemini 3.8 Flash</li><li>DeepSeek V4 Pro</li><li>DeepSeek V4.1 Flash</li><li>DeepSeek V4.1 Flash 1214 (Melious, EU)</li><li>Mistral Large 4</li>
   </ul>
   <p><strong>Andra leverantörer som stöds</strong></p>
   <ul>
@@ -52,7 +52,7 @@ export const indexTranslations = {
     <li><strong>Starka allroundval:</strong> Claude Sonnet 5.5, GPT-6.1 Terra, GPT-5.6 Terra, GPT-5.5 och DeepSeek V4 Pro</li>
     <li><strong>Snabbhet och värde:</strong> Claude Haiku 5.5, GPT-5.6 Luna, Gemini 3.8 Flash och DeepSeek V4.1 Flash</li>
     <li><strong>Billigast för sammanfattning och förbehandling:</strong> GPT-5 Nano</li>
-    <li><strong>Ytterligare alternativ:</strong> Kimi K3 och Mistral Large 4</li>
+    <li><strong>Ytterligare alternativ:</strong> DeepSeek V4.1 Flash 1214 (Melious, EU) och Mistral Large 4</li>
   </ul>
   <p>Claude Opus 5.5 stöder reasoning-nivåerna Low, Medium och High i appen; standardvalet är Low.</p>
   <p>Claude Haiku 5.5 har reasoning-valen Off, Low, Medium och High; standardvalet är Medium. Off stänger av tänkandet.</p>
@@ -192,7 +192,7 @@ Den enklaste rekommenderade konfigurationen för nya användare är:<br>
 2. <strong>Requesty</strong> för anteckningsgenerering.<br><br>
 
 <strong>STT-alternativ:</strong> Soniox batch, Soniox batch med talaretiketter, Soniox realtid, OpenAI gpt-4o-transcribe och Mistral Voxtral Mini Transcribe.<br><br>
-<strong>Anteckningsleverantörer:</strong> Requesty (Claude Opus 5.5, Claude Sonnet 5.5, Claude Haiku 5.5, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna, GPT-5.6 Sol/Terra/Luna, GPT-5.5, GPT-5 Nano, Gemini 4 Carbon (EU), Gemini 4 Neon, Gemini 4 Argon, Gemini 4 Hydrogen, Gemini 3.8 Flash, DeepSeek V4 Pro, DeepSeek V4.1 Flash, Kimi K3 och Mistral Large 4), OpenAI (GPT-6.1 Sol, GPT-6 Luna, GPT-5.6 Sol/Terra/Luna och GPT-5 Nano), AWS Bedrock (Claude Haiku/Sonnet/Opus) och Mistral Large.<br><br>
+<strong>Anteckningsleverantörer:</strong> Requesty (Claude Opus 5.5, Claude Sonnet 5.5, Claude Haiku 5.5, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna, GPT-5.6 Sol/Terra/Luna, GPT-5.5, GPT-5 Nano, Gemini 4 Carbon (EU), Gemini 4 Neon, Gemini 4 Argon, Gemini 4 Hydrogen, Gemini 3.8 Flash, DeepSeek V4 Pro, DeepSeek V4.1 Flash, DeepSeek V4.1 Flash 1214 (Melious, EU) och Mistral Large 4), OpenAI (GPT-6.1 Sol, GPT-6 Luna, GPT-5.6 Sol/Terra/Luna och GPT-5 Nano), AWS Bedrock (Claude Haiku/Sonnet/Opus) och Mistral Large.<br><br>
 
 <hr><br>
 <strong>Soniox — rekommenderad STT-konfiguration</strong><br>
@@ -266,7 +266,7 @@ En API-nyckel gör inte en tjänst automatiskt GDPR-kompatibel. Kontrollera DPA,
     <li>Gemini 3.8 Flash: cirka 0,825 / 4,125 USD (nuvarande 50 % rabatt på slutpunkten)</li>
     <li>DeepSeek V4 Pro: cirka 1,75 / 3,50 USD (cachad input: 0,44 USD)</li>
     <li>DeepSeek V4.1 Flash: cirka 0,50 / 1,50 USD (cachad input: 0,05 USD)</li>
-    <li>Kimi K3: cirka 3,00 / 15,00 USD</li>
+    <li>DeepSeek V4.1 Flash 1214 (Melious, EU): cirka 0,23 / 1,14 USD (cachad input: 0,02 USD)</li>
     <li>Mistral Large 4: cirka 0,68 / 2,09 USD (nuvarande 50 % rabatt på slutpunkten; listpris 1,36 / 4,18 USD)</li>
   </ul>
   <p>Beloppen motsvarar appens nuvarande uppskattningar och kan ändras när Requesty eller uppströmsleverantören ändrar pris. Kontrollera priset bredvid modellen och Requestys användningsrapport.</p>
@@ -331,6 +331,7 @@ export const transcribeTranslations = {
     context: "Kontext",
     input: "Input / 1M",
     output: "Output / 1M",
+    cachedInput: "Cachad input",
     billing: "Debitering",
     price: "Pris",
     audioDuration: "Ljudtid",

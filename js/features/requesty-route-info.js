@@ -11,13 +11,13 @@ const labels = {
 
 const providerNames = {
   azure: "Microsoft Azure AI", bedrock: "AWS Bedrock", vertex: "Google Vertex AI",
-  tensorx: "TensorX", sference: "Sference", melious: "Melious", nebius: "Nebius AI", mistral: "Mistral AI"
+  tensorx: "TensorX", sference: "Sference", melious: "Melious", mistral: "Mistral AI"
 };
 
 // These pinned endpoints have EU inference even though their IDs have no region suffix.
 const euWithoutSuffix = new Set([
   "tensorx/deepseek-v4-pro-0813", "sference/deepseek-v4.1-flash", "melious/glm-5.3-flash",
-  "nebius/kimi-k3", "mistral/mistral-large-4"
+  "melious/deepseek-v4.1-flash-1214", "mistral/mistral-large-4"
 ]);
 
 function uiLabels() {

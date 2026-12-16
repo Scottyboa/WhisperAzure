@@ -171,7 +171,7 @@ import {
   // deepseek-v4-pro-0813: tensorx/deepseek-v4-pro-0813 rates
   // deepseek-v4.1-flash: sference/deepseek-v4.1-flash rates
   // glm-5.3-flash: melious/glm-5.3-flash rates
-  // kimi-k3:          nebius/kimi-k3 rates
+  // deepseek-v4.1-flash-1214: melious/deepseek-v4.1-flash-1214 rates
   // mistral-large-4:  mistral/mistral-large-4 discounted EU endpoint rates
   const REQUESTY_USD_PER_MTOK = {
     "claude-opus-5-5": { input: 4.4, output: 22.0 },
@@ -194,7 +194,7 @@ import {
     "deepseek-v4-pro-0813": { input: 1.75, output: 3.5 },
     "deepseek-v4.1-flash": { input: 0.5, output: 1.5 },
     "glm-5.3-flash": { input: 0.12, output: 0.46 },
-    "kimi-k3": { input: 3.0, output: 15.0 },
+    "deepseek-v4.1-flash-1214": { input: 0.23, output: 1.14, cachedInput: 0.02 },
     "mistral-large-4": { input: 0.68, output: 2.09 },
   };
 
@@ -259,7 +259,8 @@ import {
     if (!pricing || typeof pricing !== "object") return "";
 
     if (pricing.rates) {
-      return `Input: ${fmtRate(pricing.rates.input)}/1M · Output: ${fmtRate(pricing.rates.output)}/1M`;
+      const cached = pricing.rates.cachedInput == null ? "" : ` · Cached input: ${fmtRate(pricing.rates.cachedInput)}/1M`;
+      return `Input: ${fmtRate(pricing.rates.input)}/1M · Output: ${fmtRate(pricing.rates.output)}/1M${cached}`;
     }
 
     if (pricing.short && pricing.long) {
@@ -348,12 +349,13 @@ import {
     });
   }
 
-  function estimateUsdFromRates({ rates, inputTokens, outputTokens }) {
+  function estimateUsdFromRates({ rates, inputTokens, outputTokens, cachedInputTokens }) {
     const inTok = Number(inputTokens);
     const outTok = Number(outputTokens);
     if (!Number.isFinite(inTok) || !Number.isFinite(outTok)) return null;
 
-    const inputUsd = (inTok / 1_000_000) * rates.input;
+    const cached = rates.cachedInput == null ? 0 : Math.min(inTok, Math.max(0, cachedInputTokens ?? 0));
+    const inputUsd = ((inTok - cached) * rates.input + cached * (rates.cachedInput ?? 0)) / 1_000_000;
     const outputUsd = (outTok / 1_000_000) * rates.output;
     return inputUsd + outputUsd;
   }
@@ -408,6 +410,7 @@ import {
         rates,
         inputTokens: payload.inputTokens,
         outputTokens: payload.outputTokens,
+        cachedInputTokens: payload.meta?.cachedInputTokens,
       });
       if (baseUsd == null) return null;
 
@@ -572,6 +575,8 @@ import {
     // it into normalized metadata here so this works for both the primary and
     // secondary note generators, even when a caller does not pass it itself.
     if (isRequestyEffectiveNoteProvider(effectiveProviderKey)) {
+      const cached = toFiniteInt(usage?.prompt_tokens_details?.cached_tokens);
+      if (cached != null) outMeta.cachedInputTokens = cached;
       const rawReportedCost = usage?.cost ?? outMeta.requestyReportedCost;
       if (rawReportedCost !== null && rawReportedCost !== undefined && rawReportedCost !== "") {
         const reportedCost = Number(rawReportedCost);

@@ -24,7 +24,7 @@ const TEXT_PRICE_GROUPS = [
       { model: "DeepSeek V4 Pro", id: REQUESTY_ROUTE_IDS["deepseek-v4-pro-0813"], context: "1M", input: "$1.75", output: "$3.50" },
       { model: "DeepSeek V4.1 Flash", id: REQUESTY_ROUTE_IDS["deepseek-v4.1-flash"], context: "1M", input: "$0.50", output: "$1.50" },
       { model: "GLM-5.3 Flash", id: REQUESTY_ROUTE_IDS["glm-5.3-flash"], context: "1M", input: "$0.12", output: "$0.46" },
-      { model: "Kimi K3", id: REQUESTY_ROUTE_IDS["kimi-k3"], context: "1M", input: "$3.00", output: "$15.00" },
+      { model: "DeepSeek V4.1 Flash 1214", id: REQUESTY_ROUTE_IDS["deepseek-v4.1-flash-1214"], context: "1M", input: "$0.23", cachedInput: "$0.02", output: "$1.14" },
       { model: "Mistral Large 4 (50% off)", id: REQUESTY_ROUTE_IDS["mistral-large-4"], context: "1M", input: "$0.68", output: "$2.09" },
     ],
   },
@@ -90,6 +90,7 @@ const FALLBACK_I18N = {
   context: "Context",
   input: "Input / 1M",
   output: "Output / 1M",
+  cachedInput: "Cached input",
   billing: "Billing",
   price: "Price",
   audioDuration: "Audio duration",
@@ -138,7 +139,10 @@ function renderTextTable(group, t) {
         ${row.id ? `<span class="prices-model-id">${escapeHtml(row.id)}</span>` : ""}
       </td>
       <td>${escapeHtml(row.context)}</td>
-      <td>${escapeHtml(row.input)}</td>
+      <td>
+        ${escapeHtml(row.input)}
+        ${row.cachedInput ? `<span class="prices-model-id">${escapeHtml(t.cachedInput)} ${escapeHtml(row.cachedInput)}</span>` : ""}
+      </td>
       <td>${escapeHtml(row.output)}</td>
     </tr>
   `).join("");

@@ -38,7 +38,7 @@ export const indexTranslations = {
   <p>Requesty bietet über einen API-Schlüssel Modelle mehrerer Entwickler. Die App beschränkt die Auswahl bewusst auf bestimmte Bereitstellungen, die für Verarbeitung in der EU, keine Nutzung zum Modelltraining und geeignete Aufbewahrungseinstellungen vorgesehen sind.</p>
   <ul>
     <li>Claude Opus 5.5</li><li>Claude Sonnet 5.5</li>
-    <li>Claude Haiku 5.5</li><li>GPT-6.2 Sol</li><li>GPT-6.1 Terra</li><li>GPT-6 Luna</li><li>GPT-5.6 Sol</li><li>GPT-5.6 Terra</li><li>GPT-5.6 Luna</li><li>GPT-5.5</li><li>GPT-5 Nano</li><li>Gemini 4 Carbon (EU)</li><li>Gemini 4 Neon</li><li>Gemini 4 Argon</li><li>Gemini 4 Hydrogen</li><li>Gemini 3.8 Flash</li><li>DeepSeek V4 Pro</li><li>DeepSeek V4.1 Flash</li><li>Kimi K3</li><li>Mistral Large 4</li>
+    <li>Claude Haiku 5.5</li><li>GPT-6.2 Sol</li><li>GPT-6.1 Terra</li><li>GPT-6 Luna</li><li>GPT-5.6 Sol</li><li>GPT-5.6 Terra</li><li>GPT-5.6 Luna</li><li>GPT-5.5</li><li>GPT-5 Nano</li><li>Gemini 4 Carbon (EU)</li><li>Gemini 4 Neon</li><li>Gemini 4 Argon</li><li>Gemini 4 Hydrogen</li><li>Gemini 3.8 Flash</li><li>DeepSeek V4 Pro</li><li>DeepSeek V4.1 Flash</li><li>DeepSeek V4.1 Flash 1214 (Melious, EU)</li><li>Mistral Large 4</li>
   </ul>
   <p><strong>Weitere unterstützte Anbieter</strong></p>
   <ul>
@@ -54,7 +54,7 @@ export const indexTranslations = {
     <li><strong>Starke Allround-Modelle:</strong> Claude Sonnet 5.5, GPT-6.1 Terra, GPT-5.6 Terra, GPT-5.5 und DeepSeek V4 Pro</li>
     <li><strong>Schnell und preisorientiert:</strong> Claude Haiku 5.5, GPT-5.6 Luna, Gemini 3.8 Flash und DeepSeek V4.1 Flash</li>
     <li><strong>Günstigste Zusammenfassung/Vorverarbeitung:</strong> GPT-5 Nano</li>
-    <li><strong>Weitere Alternativen:</strong> Kimi K3 und Mistral Large 4</li>
+    <li><strong>Weitere Alternativen:</strong> DeepSeek V4.1 Flash 1214 (Melious, EU) und Mistral Large 4</li>
   </ul>
   <p>Claude Opus 5.5 unterstützt in der App die Reasoning-Stufen Low, Medium und High; standardmäßig wird Low verwendet.</p>
   <p>Claude Haiku 5.5 bietet die Reasoning-Stufen Off, Low, Medium und High; die Standardeinstellung ist Medium. Off deaktiviert das Denken.</p>
@@ -192,7 +192,7 @@ Die einfachste Empfehlung für neue Nutzer:<br>
 2. <strong>Requesty</strong> für Notizerstellung.<br><br>
 
 <strong>STT-Optionen:</strong> Soniox Batch, Soniox Batch mit Sprecherkennzeichnung, Soniox Echtzeit, OpenAI gpt-4o-transcribe und Mistral Voxtral Mini.<br><br>
-<strong>Notizanbieter:</strong> Requesty (Claude Opus 5.5, Claude Sonnet 5.5, Claude Haiku 5.5, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna, GPT-5.6 Sol/Terra/Luna, GPT-5.5, GPT-5 Nano, Gemini 4 Carbon (EU), Gemini 4 Neon, Gemini 4 Argon, Gemini 4 Hydrogen, Gemini 3.8 Flash, DeepSeek V4 Pro, DeepSeek V4.1 Flash, Kimi K3, Mistral Large 4), OpenAI (GPT-6.1 Sol, GPT-6 Luna, GPT-5.6 Sol/Terra/Luna und GPT-5 Nano), AWS Bedrock (Claude Haiku/Sonnet/Opus) und Mistral Large.<br><br>
+<strong>Notizanbieter:</strong> Requesty (Claude Opus 5.5, Claude Sonnet 5.5, Claude Haiku 5.5, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna, GPT-5.6 Sol/Terra/Luna, GPT-5.5, GPT-5 Nano, Gemini 4 Carbon (EU), Gemini 4 Neon, Gemini 4 Argon, Gemini 4 Hydrogen, Gemini 3.8 Flash, DeepSeek V4 Pro, DeepSeek V4.1 Flash, DeepSeek V4.1 Flash 1214 (Melious, EU), Mistral Large 4), OpenAI (GPT-6.1 Sol, GPT-6 Luna, GPT-5.6 Sol/Terra/Luna und GPT-5 Nano), AWS Bedrock (Claude Haiku/Sonnet/Opus) und Mistral Large.<br><br>
 
 <hr><br>
 <strong>Soniox — empfohlene STT-Einrichtung</strong><br>
@@ -249,7 +249,7 @@ Ein API-Schlüssel macht einen Dienst nicht automatisch DSGVO-konform. Prüfen S
     <li>GPT-6.2 Sol: ca. 2,40 / 12,00 USD</li><li>GPT-6.1 Terra: ca. 1,20 / 6,00 USD</li><li>GPT-6 Luna: ca. 0,12 / 0,60 USD</li>
     <li>GPT-5.6 Sol: ca. 4,40 / 22,00 USD</li><li>GPT-5.6 Terra: ca. 2,20 / 13,20 USD</li>
     <li>GPT-5.6 Luna: ca. 0,22 / 1,32 USD</li><li>GPT-5.5: ca. 5,50 / 33,00 USD</li>
-    <li>GPT-5 Nano: ca. 0,055 / 0,44 USD</li><li>Gemini 4 Carbon (EU): ca. 2,20 / 11,00 USD (derzeit 50 % Endpunkt-Rabatt; Listenpreis 4,40 / 22,00 USD)</li><li>Gemini 4 Neon: ca. 3,30 / 16,50 USD</li><li>Gemini 4 Argon: ca. 2,20 / 11,00 USD (derzeit 50 % Endpunkt-Rabatt; Listenpreis 4,40 / 22,00 USD)</li><li>Gemini 4 Hydrogen: ca. 1,65 / 8,25 USD</li><li>Gemini 3.8 Flash: ca. 0,825 / 4,125 USD (derzeit 50 % Endpunkt-Rabatt)</li><li>DeepSeek V4 Pro: ca. 1,75 / 3,50 USD (Cache-Input: 0,44 USD)</li><li>DeepSeek V4.1 Flash: ca. 0,50 / 1,50 USD (Cache-Input: 0,05 USD)</li><li>Kimi K3: ca. 3,00 / 15,00 USD</li><li>Mistral Large 4: ca. 0,68 / 2,09 USD (derzeit 50 % Endpunkt-Rabatt; Listenpreis 1,36 / 4,18 USD)</li>
+    <li>GPT-5 Nano: ca. 0,055 / 0,44 USD</li><li>Gemini 4 Carbon (EU): ca. 2,20 / 11,00 USD (derzeit 50 % Endpunkt-Rabatt; Listenpreis 4,40 / 22,00 USD)</li><li>Gemini 4 Neon: ca. 3,30 / 16,50 USD</li><li>Gemini 4 Argon: ca. 2,20 / 11,00 USD (derzeit 50 % Endpunkt-Rabatt; Listenpreis 4,40 / 22,00 USD)</li><li>Gemini 4 Hydrogen: ca. 1,65 / 8,25 USD</li><li>Gemini 3.8 Flash: ca. 0,825 / 4,125 USD (derzeit 50 % Endpunkt-Rabatt)</li><li>DeepSeek V4 Pro: ca. 1,75 / 3,50 USD (Cache-Input: 0,44 USD)</li><li>DeepSeek V4.1 Flash: ca. 0,50 / 1,50 USD (Cache-Input: 0,05 USD)</li><li>DeepSeek V4.1 Flash 1214 (Melious, EU): ca. 0,23 / 1,14 USD (Cache-Input: 0,02 USD)</li><li>Mistral Large 4: ca. 0,68 / 2,09 USD (derzeit 50 % Endpunkt-Rabatt; Listenpreis 1,36 / 4,18 USD)</li>
   </ul>
   <p>Diese Werte entsprechen den aktuellen App-Schätzungen und können sich mit Requesty oder der Upstream-Bereitstellung ändern. Prüfen Sie den Modellpreis und Requestys Nutzungsbericht.</p>
   <p>Weitere unterstützte Notizanbieter: direktes OpenAI (GPT-6.1 Sol: ca. 2,00 / 10,00 USD bis einschließlich 272K Eingabe-Token und 4,00 / 15,00 USD über 272K; GPT-6 Luna: ca. 0,10 / 0,50 USD bis einschließlich 272K und 0,20 / 0,75 USD über 272K; außerdem GPT-5.6 Sol/Terra/Luna und GPT-5 Nano), AWS Bedrock (Claude Haiku/Sonnet/Opus, vor allem für bestehende AWS-Nutzer) und Mistral Large. Aktuelle Modellpreise werden in der App angezeigt.</p>
@@ -310,6 +310,7 @@ export const transcribeTranslations = {
     context: "Kontext",
     input: "Input / 1M",
     output: "Output / 1M",
+    cachedInput: "Cache-Input",
     billing: "Abrechnung",
     price: "Preis",
     audioDuration: "Audiodauer",

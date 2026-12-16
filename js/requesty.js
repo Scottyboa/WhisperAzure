@@ -23,7 +23,7 @@
 //   - DeepSeek V4 Pro  -> tensorx/deepseek-v4-pro-0813         (TensorX, EU)
 //   - DeepSeek V4.1    -> sference/deepseek-v4.1-flash        (Sference, EU)
 //   - GLM-5.3 Flash   -> melious/glm-5.3-flash               (Melious, EU)
-//   - Kimi K3          -> nebius/kimi-k3                      (Nebius, EU)
+//   - DeepSeek 1214    -> melious/deepseek-v4.1-flash-1214 (Melious, EU)
 //   - Mistral Large 4  -> mistral/mistral-large-4             (Mistral AI, EU)
 //
 // sessionStorage keys used:
@@ -205,11 +205,10 @@ const VARIANTS = Object.freeze({
     pricingModelId: "glm-5.3-flash",
     reasoningSelector: "provider-default"
   },
-  "kimi-k3": {
-    // Nebius's EU-hosted endpoint. Kimi K3 always reasons and supports
-    // reasoning_effort low | high | max. The app defaults to low.
-    requestyModelId: REQUESTY_ROUTE_IDS["kimi-k3"],
-    pricingModelId: "kimi-k3",
+  "deepseek-v4.1-flash-1214": {
+    // Pinned Melious EU endpoint. The app defaults to low reasoning.
+    requestyModelId: REQUESTY_ROUTE_IDS["deepseek-v4.1-flash-1214"],
+    pricingModelId: "deepseek-v4.1-flash-1214",
     reasoningSelector: "dedicated"
   },
   "mistral-large-4": {
@@ -247,7 +246,7 @@ function resolveEffectiveMode() {
 
 function resolveReasoningLevel(variantKey, variantConfig) {
   // Claude Opus / Haiku 5.5, GPT-5 Nano, GPT-5.6, GPT-6 Luna / GPT-6.1 Terra / GPT-6.2 Sol,
-  // Gemini 4 Carbon / Neon / Argon / Hydrogen, Gemini 3.8 Flash, DeepSeek, Kimi K3,
+  // Gemini 4 Carbon / Neon / Argon / Hydrogen, Gemini 3.8 Flash, DeepSeek,
   // and Mistral Large 4 use the dedicated selector.
   // Its options are hydrated for the selected model by provider-persistence.js.
   if (variantConfig?.reasoningSelector === "provider-default") return null;
@@ -460,7 +459,7 @@ async function generateNote(revision) {
 //
 // All effective providers (requesty-claude / requesty-sonnet / requesty-haiku /
 // requesty-gpt6-* / requesty-gpt55 / requesty-nano / requesty-gpt56-* /
-// requesty-gemini4-* / requesty-gemini38-flash / requesty-deepseek-* / requesty-kimi-k3 /
+// requesty-gemini4-* / requesty-gemini38-flash / requesty-deepseek-* /
 // requesty-mistral-large-4)
 // bind the same generate function; the active model is read from the
 // #requestyModel select / requesty_model session key at click time. Separate
@@ -543,7 +542,7 @@ function initRequestyGlm53Flash() {
   bindGenerateNoteButton(generateNote);
 }
 
-function initRequestyKimiK3() {
+function initRequestyDeepSeekV41Flash1214() {
   bindGenerateNoteButton(generateNote);
 }
 
@@ -571,6 +570,6 @@ export {
   initRequestyDeepSeekV4Pro,
   initRequestyDeepSeekV41Flash,
   initRequestyGlm53Flash,
-  initRequestyKimiK3,
+  initRequestyDeepSeekV41Flash1214,
   initRequestyMistralLarge4
 };

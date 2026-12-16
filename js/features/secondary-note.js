@@ -184,9 +184,9 @@ const REQUESTY_VARIANTS = {
     pricingModelId: "glm-5.3-flash",
     reasoningSelector: "provider-default"
   },
-  "kimi-k3": {
-    requestyModelId: REQUESTY_ROUTE_IDS["kimi-k3"],
-    pricingModelId: "kimi-k3",
+  "deepseek-v4.1-flash-1214": {
+    requestyModelId: REQUESTY_ROUTE_IDS["deepseek-v4.1-flash-1214"],
+    pricingModelId: "deepseek-v4.1-flash-1214",
     reasoningSelector: "dedicated"
   },
   "mistral-large-4": {

@@ -1207,7 +1207,7 @@ const resolveRequestyEffectiveProvider = shared0["resolveRequestyEffectiveProvid
   // deepseek-v4-pro-0813: tensorx/deepseek-v4-pro-0813 rates
   // deepseek-v4.1-flash: sference/deepseek-v4.1-flash rates
   // glm-5.3-flash: melious/glm-5.3-flash rates
-  // kimi-k3:          nebius/kimi-k3 rates
+  // deepseek-v4.1-flash-1214: melious/deepseek-v4.1-flash-1214 rates
   // mistral-large-4:  mistral/mistral-large-4 discounted EU endpoint rates
   const REQUESTY_USD_PER_MTOK = {
     "claude-opus-5-5": { input: 4.4, output: 22.0 },
@@ -1230,7 +1230,7 @@ const resolveRequestyEffectiveProvider = shared0["resolveRequestyEffectiveProvid
     "deepseek-v4-pro-0813": { input: 1.75, output: 3.5 },
     "deepseek-v4.1-flash": { input: 0.5, output: 1.5 },
     "glm-5.3-flash": { input: 0.12, output: 0.46 },
-    "kimi-k3": { input: 3.0, output: 15.0 },
+    "deepseek-v4.1-flash-1214": { input: 0.23, output: 1.14, cachedInput: 0.02 },
     "mistral-large-4": { input: 0.68, output: 2.09 },
   };
 
@@ -1295,7 +1295,8 @@ const resolveRequestyEffectiveProvider = shared0["resolveRequestyEffectiveProvid
     if (!pricing || typeof pricing !== "object") return "";
 
     if (pricing.rates) {
-      return `Input: ${fmtRate(pricing.rates.input)}/1M · Output: ${fmtRate(pricing.rates.output)}/1M`;
+      const cached = pricing.rates.cachedInput == null ? "" : ` · Cached input: ${fmtRate(pricing.rates.cachedInput)}/1M`;
+      return `Input: ${fmtRate(pricing.rates.input)}/1M · Output: ${fmtRate(pricing.rates.output)}/1M${cached}`;
     }
 
     if (pricing.short && pricing.long) {
@@ -1384,12 +1385,13 @@ const resolveRequestyEffectiveProvider = shared0["resolveRequestyEffectiveProvid
     });
   }
 
-  function estimateUsdFromRates({ rates, inputTokens, outputTokens }) {
+  function estimateUsdFromRates({ rates, inputTokens, outputTokens, cachedInputTokens }) {
     const inTok = Number(inputTokens);
     const outTok = Number(outputTokens);
     if (!Number.isFinite(inTok) || !Number.isFinite(outTok)) return null;
 
-    const inputUsd = (inTok / 1_000_000) * rates.input;
+    const cached = rates.cachedInput == null ? 0 : Math.min(inTok, Math.max(0, cachedInputTokens ?? 0));
+    const inputUsd = ((inTok - cached) * rates.input + cached * (rates.cachedInput ?? 0)) / 1_000_000;
     const outputUsd = (outTok / 1_000_000) * rates.output;
     return inputUsd + outputUsd;
   }
@@ -1444,6 +1446,7 @@ const resolveRequestyEffectiveProvider = shared0["resolveRequestyEffectiveProvid
         rates,
         inputTokens: payload.inputTokens,
         outputTokens: payload.outputTokens,
+        cachedInputTokens: payload.meta?.cachedInputTokens,
       });
       if (baseUsd == null) return null;
 
@@ -1608,6 +1611,8 @@ const resolveRequestyEffectiveProvider = shared0["resolveRequestyEffectiveProvid
     // it into normalized metadata here so this works for both the primary and
     // secondary note generators, even when a caller does not pass it itself.
     if (isRequestyEffectiveNoteProvider(effectiveProviderKey)) {
+      const cached = toFiniteInt(usage?.prompt_tokens_details?.cached_tokens);
+      if (cached != null) outMeta.cachedInputTokens = cached;
       const rawReportedCost = usage?.cost ?? outMeta.requestyReportedCost;
       if (rawReportedCost !== null && rawReportedCost !== undefined && rawReportedCost !== "") {
         const reportedCost = Number(rawReportedCost);
@@ -7499,9 +7504,9 @@ const REQUESTY_VARIANTS = {
     pricingModelId: "glm-5.3-flash",
     reasoningSelector: "provider-default"
   },
-  "kimi-k3": {
-    requestyModelId: REQUESTY_ROUTE_IDS["kimi-k3"],
-    pricingModelId: "kimi-k3",
+  "deepseek-v4.1-flash-1214": {
+    requestyModelId: REQUESTY_ROUTE_IDS["deepseek-v4.1-flash-1214"],
+    pricingModelId: "deepseek-v4.1-flash-1214",
     reasoningSelector: "dedicated"
   },
   "mistral-large-4": {
@@ -21595,7 +21600,7 @@ const { window, document, sessionStorage, localStorage, setTimeout, clearTimeout
 //   - DeepSeek V4 Pro  -> tensorx/deepseek-v4-pro-0813         (TensorX, EU)
 //   - DeepSeek V4.1    -> sference/deepseek-v4.1-flash        (Sference, EU)
 //   - GLM-5.3 Flash   -> melious/glm-5.3-flash               (Melious, EU)
-//   - Kimi K3          -> nebius/kimi-k3                      (Nebius, EU)
+//   - DeepSeek 1214    -> melious/deepseek-v4.1-flash-1214 (Melious, EU)
 //   - Mistral Large 4  -> mistral/mistral-large-4             (Mistral AI, EU)
 //
 // sessionStorage keys used:
@@ -21772,11 +21777,10 @@ const VARIANTS = Object.freeze({
     pricingModelId: "glm-5.3-flash",
     reasoningSelector: "provider-default"
   },
-  "kimi-k3": {
-    // Nebius's EU-hosted endpoint. Kimi K3 always reasons and supports
-    // reasoning_effort low | high | max. The app defaults to low.
-    requestyModelId: REQUESTY_ROUTE_IDS["kimi-k3"],
-    pricingModelId: "kimi-k3",
+  "deepseek-v4.1-flash-1214": {
+    // Pinned Melious EU endpoint. The app defaults to low reasoning.
+    requestyModelId: REQUESTY_ROUTE_IDS["deepseek-v4.1-flash-1214"],
+    pricingModelId: "deepseek-v4.1-flash-1214",
     reasoningSelector: "dedicated"
   },
   "mistral-large-4": {
@@ -21814,7 +21818,7 @@ function resolveEffectiveMode() {
 
 function resolveReasoningLevel(variantKey, variantConfig) {
   // Claude Opus / Haiku 5.5, GPT-5 Nano, GPT-5.6, GPT-6 Luna / GPT-6.1 Terra / GPT-6.2 Sol,
-  // Gemini 4 Carbon / Neon / Argon / Hydrogen, Gemini 3.8 Flash, DeepSeek, Kimi K3,
+  // Gemini 4 Carbon / Neon / Argon / Hydrogen, Gemini 3.8 Flash, DeepSeek,
   // and Mistral Large 4 use the dedicated selector.
   // Its options are hydrated for the selected model by provider-persistence.js.
   if (variantConfig?.reasoningSelector === "provider-default") return null;
@@ -22020,7 +22024,7 @@ async function generateNote() {
 //
 // All effective providers (requesty-claude / requesty-sonnet / requesty-haiku /
 // requesty-gpt6-* / requesty-gpt55 / requesty-nano / requesty-gpt56-* /
-// requesty-gemini4-* / requesty-gemini38-flash / requesty-deepseek-* / requesty-kimi-k3 /
+// requesty-gemini4-* / requesty-gemini38-flash / requesty-deepseek-* /
 // requesty-mistral-large-4)
 // bind the same generate function; the active model is read from the
 // #requestyModel select / requesty_model session key at click time. Separate
@@ -22103,7 +22107,7 @@ function initRequestyGlm53Flash() {
   bindGenerateNoteButton(generateNote);
 }
 
-function initRequestyKimiK3() {
+function initRequestyDeepSeekV41Flash1214() {
   bindGenerateNoteButton(generateNote);
 }
 
@@ -22130,7 +22134,7 @@ return Object.freeze(Object.defineProperties({}, {"initRequestyClaudeOpus55": { 
 "initRequestyDeepSeekV4Pro": { enumerable: true, get: () => initRequestyDeepSeekV4Pro },
 "initRequestyDeepSeekV41Flash": { enumerable: true, get: () => initRequestyDeepSeekV41Flash },
 "initRequestyGlm53Flash": { enumerable: true, get: () => initRequestyGlm53Flash },
-"initRequestyKimiK3": { enumerable: true, get: () => initRequestyKimiK3 },
+"initRequestyDeepSeekV41Flash1214": { enumerable: true, get: () => initRequestyDeepSeekV41Flash1214 },
 "initRequestyMistralLarge4": { enumerable: true, get: () => initRequestyMistralLarge4 }}));
 };
 
