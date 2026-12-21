@@ -157,9 +157,9 @@ const REQUESTY_VARIANTS = {
     pricingModelId: "gemini-4-carbon",
     reasoningSelector: "dedicated"
   },
-  "gemini-helium": {
-    requestyModelId: REQUESTY_ROUTE_IDS["gemini-helium"],
-    pricingModelId: "gemini-helium",
+  "gemini-4-hydrogen": {
+    requestyModelId: REQUESTY_ROUTE_IDS["gemini-4-hydrogen"],
+    pricingModelId: "gemini-4-hydrogen",
     reasoningSelector: "dedicated"
   },
   "gemini-3.8-flash": {

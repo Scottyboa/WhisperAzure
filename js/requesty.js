@@ -18,7 +18,7 @@
 //   - Gemini 4 Neon    -> vertex/gemini-4-neon@eu             (Google Vertex AI, EU)
 //   - Gemini 4 Argon   -> vertex/gemini-4-argon@eu            (Google Vertex AI, EU)
 //   - Gemini 4 Carbon  -> vertex/gemini-4-carbon@eu           (Google Vertex AI, EU)
-//   - Gemini Helium     -> vertex/gemini-helium@eu            (Google Vertex AI, EU)
+//   - Gemini 4 Hydrogen -> vertex/gemini-4-hydrogen@eu        (Google Vertex AI, EU)
 //   - Gemini 3.8 Flash -> vertex/gemini-3.8-flash@eu          (Google Vertex AI, EU)
 //   - DeepSeek V4 Pro  -> tensorx/deepseek-v4-pro-0813         (TensorX, EU)
 //   - DeepSeek V4.1    -> sference/deepseek-v4.1-flash        (Sference, EU)
@@ -173,9 +173,9 @@ const VARIANTS = Object.freeze({
     pricingModelId: "gemini-4-carbon",
     reasoningSelector: "dedicated"
   },
-  "gemini-helium": {
-    requestyModelId: REQUESTY_ROUTE_IDS["gemini-helium"],
-    pricingModelId: "gemini-helium",
+  "gemini-4-hydrogen": {
+    requestyModelId: REQUESTY_ROUTE_IDS["gemini-4-hydrogen"],
+    pricingModelId: "gemini-4-hydrogen",
     reasoningSelector: "dedicated"
   },
   "gemini-3.8-flash": {
@@ -246,7 +246,7 @@ function resolveEffectiveMode() {
 
 function resolveReasoningLevel(variantKey, variantConfig) {
   // Claude Opus / Haiku 5.5, GPT-5 Nano, GPT-5.6, GPT-6 Luna / GPT-6.1 Terra / GPT-6.2 Sol,
-  // Gemini 4 Carbon / Neon / Argon, Gemini Helium, Gemini 3.8 Flash, DeepSeek,
+  // Gemini 4 Carbon / Neon / Argon / Hydrogen, Gemini 3.8 Flash, DeepSeek,
   // and Mistral Large 4 use the dedicated selector.
   // Its options are hydrated for the selected model by provider-persistence.js.
   if (variantConfig?.reasoningSelector === "provider-default") return null;
@@ -522,7 +522,7 @@ function initRequestyGemini4Carbon() {
   bindGenerateNoteButton(generateNote);
 }
 
-function initRequestyGeminiHelium() {
+function initRequestyGemini4Hydrogen() {
   bindGenerateNoteButton(generateNote);
 }
 
@@ -565,7 +565,7 @@ export {
   initRequestyGemini4Neon,
   initRequestyGemini4Argon,
   initRequestyGemini4Carbon,
-  initRequestyGeminiHelium,
+  initRequestyGemini4Hydrogen,
   initRequestyGemini38Flash,
   initRequestyDeepSeekV4Pro,
   initRequestyDeepSeekV41Flash,

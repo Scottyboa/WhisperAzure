@@ -69,7 +69,7 @@ export const indexTranslations = {
     <li>Gemini 4 Carbon (EU)</li>
     <li>Gemini 4 Neon</li>
     <li>Gemini 4 Argon</li>
-    <li>Gemini Helium (EU)</li>
+    <li>Gemini 4 Hydrogen</li>
     <li>Gemini 3.8 Flash</li>
     <li>DeepSeek V4 Pro</li>
     <li>DeepSeek V4.1 Flash</li>
@@ -106,7 +106,7 @@ export const indexTranslations = {
   <p>Gemini 4 Neon leveres via Requesty til et fast Google Vertex AI-endepunkt i EU. Appen tilbyr reasoning-nivåene Low, Medium og High, med Low som standard.</p>
   <p>Gemini 4 Argon leveres via Google Vertex AI i EU. Modellen støtter reasoning-nivåene Low, Medium og High, med Low som standardvalg. Ruten har zero data retention, brukes ikke til modelltrening og har for øyeblikket 50 % endepunktsrabatt.</p>
   <p>Gemini 4 Carbon (EU) er utviklet for mer krevende resonneringsoppgaver. Appen bruker en fast EU-rute via Requesty til Google Vertex AI. Modellen støtter Low, Medium og High, med Low som standard.</p>
-  <p>Gemini Helium (EU) leveres via Requesty til et fast Google Vertex AI-endepunkt i EU. Appen tilbyr reasoning-nivåene Low, Medium og High, med Low som standard.</p>
+  <p>Gemini 4 Hydrogen leveres via Requesty til et fast Google Vertex AI-endepunkt i EU. Appen tilbyr reasoning-nivåene Low, Medium og High, med Low som standard.</p>
   <p>GPT-6.2 Sol via Requesty kjører på Azure i Sweden Central og støtter reasoning-nivåene Low, Medium og High. GPT-6.1 Terra og GPT-6 Luna tilbyr også None. Appen bruker Low som standard for disse modellene.</p>
   <p>GPT-6.1 Terra leveres via Azure i Sweden Central. Modellruten har zero data retention, brukes ikke til modelltrening og behandler data i EU.</p>
   <p>DeepSeek V4 Pro og DeepSeek V4.1 Flash støtter reasoning-nivåene None, Low, High og Max; appens standardvalg er Low.</p>
@@ -265,7 +265,7 @@ Dette gir tilgang til transkripsjon av høy kvalitet og et kuratert utvalg nyere
 - Mistral Voxtral Mini Transcribe<br><br>
 
 <strong>Leverandører for notatgenerering i appen</strong><br>
-- Requesty: Claude Opus 5.5, Claude Sonnet 5.5, Claude Haiku 5.5, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna, GPT-5.6 Sol, GPT-5.6 Terra, GPT-5.6 Luna, GPT-5.5, GPT-5 Nano, Gemini 4 Carbon (EU), Gemini 4 Neon, Gemini 4 Argon, Gemini Helium (EU), Gemini 3.8 Flash, DeepSeek V4 Pro, DeepSeek V4.1 Flash, DeepSeek V4.1 Flash 1214 (Melious, EU) og Mistral Large 4<br>
+- Requesty: Claude Opus 5.5, Claude Sonnet 5.5, Claude Haiku 5.5, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna, GPT-5.6 Sol, GPT-5.6 Terra, GPT-5.6 Luna, GPT-5.5, GPT-5 Nano, Gemini 4 Carbon (EU), Gemini 4 Neon, Gemini 4 Argon, Gemini 4 Hydrogen, Gemini 3.8 Flash, DeepSeek V4 Pro, DeepSeek V4.1 Flash, DeepSeek V4.1 Flash 1214 (Melious, EU) og Mistral Large 4<br>
 - OpenAI: GPT-6.1 Sol, GPT-6 Luna, GPT-5.6 Sol, GPT-5.6 Terra, GPT-5.6 Luna og GPT-5 Nano<br>
 - AWS Bedrock: Claude Haiku 4.5, Claude Sonnet 4.5/4.6 og Claude Opus 4.5/4.6/4.7<br>
 - Mistral: Mistral Large<br><br>
@@ -383,7 +383,7 @@ En API-nøkkel alene gjør ikke en tjeneste GDPR-kompatibel. Kontroller leverand
     <li>Gemini 4 Carbon (EU): omtrent 2,20 / 11,00 USD (nåværende endepunktsrabatt på 50 %; listepris 4,40 / 22,00 USD)</li>
     <li>Gemini 4 Neon: omtrent 3,30 / 16,50 USD</li>
     <li>Gemini 4 Argon: omtrent 2,20 / 11,00 USD (nåværende endepunktsrabatt på 50 %; listepris 4,40 / 22,00 USD)</li>
-    <li>Gemini Helium (EU): omtrent 1,65 / 8,25 USD (cachet input: 0,083 USD)</li>
+    <li>Gemini 4 Hydrogen: omtrent 1,65 / 8,25 USD</li>
     <li>Gemini 3.8 Flash: omtrent 0,825 / 4,125 USD (nåværende endepunktsrabatt på 50 %)</li>
     <li>DeepSeek V4 Pro: omtrent 1,75 / 3,50 USD (bufret input: 0,44 USD)</li>
     <li>DeepSeek V4.1 Flash: omtrent 0,50 / 1,50 USD (bufret input: 0,05 USD)</li>
