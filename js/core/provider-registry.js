@@ -369,7 +369,7 @@ const REQUESTY_MODEL_OPTIONS = [
   { value: 'gemini-4-neon', label: 'Gemini 4 Neon' },
   { value: 'gemini-4-carbon', label: 'Gemini 4 Carbon' },
   { value: 'gemini-4-argon', label: 'Gemini 4 Argon' },
-  { value: 'gemini-helium', label: 'Gemini Helium (EU)' },
+  { value: 'gemini-helium', label: 'Gemini Helium' },
   { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
   { value: 'deepseek-v4-pro-0813', label: 'DeepSeek V4 Pro' },
   { value: 'deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash' },
