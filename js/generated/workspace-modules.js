@@ -1203,7 +1203,7 @@ const resolveRequestyEffectiveProvider = shared0["resolveRequestyEffectiveProvid
   // gpt-5-nano:      azure/gpt-5-nano@swedencentral rates
   // gpt-5.6-*:       Azure Sweden Central rates from Requesty's model cards
   // gemini-4-argon / gemini-4-carbon / gemini-3.8-flash: discounted Vertex EU endpoint rates
-  // gemini-4-hydrogen / gemini-4-neon: Requesty's Vertex EU endpoint rates
+  // gemini-helium / gemini-4-neon: Requesty's Vertex EU endpoint rates
   // deepseek-v4-pro-0813: tensorx/deepseek-v4-pro-0813 rates
   // deepseek-v4.1-flash: sference/deepseek-v4.1-flash rates
   // glm-5.3-flash: melious/glm-5.3-flash rates
@@ -1225,7 +1225,7 @@ const resolveRequestyEffectiveProvider = shared0["resolveRequestyEffectiveProvid
     "gemini-4-neon": { input: 3.3, output: 16.5 },
     "gemini-4-argon": { input: 2.2, output: 11.0 },
     "gemini-4-carbon": { input: 2.2, output: 11.0 },
-    "gemini-4-hydrogen": { input: 1.65, output: 8.25 },
+    "gemini-helium": { input: 1.65, output: 8.25, cachedInput: 0.083 },
     "gemini-3.8-flash": { input: 0.825, output: 4.125 },
     "deepseek-v4-pro-0813": { input: 1.75, output: 3.5 },
     "deepseek-v4.1-flash": { input: 0.5, output: 1.5 },
@@ -5442,13 +5442,14 @@ function sanitizeModelReasoningPreferences(preferences) {
     const [provider, model, extra] = key.split(':');
     const upgradingOpenAiSol = provider === 'openai' && model === 'gpt-6-sol';
     const upgradingRequestySol = provider === 'requesty' && (model === 'gpt-6-sol' || model === 'gpt-6.1-sol');
+    const upgradingRequestyHelium = provider === 'requesty' && model === 'gemini-4-hydrogen';
     const targetModel = upgradingOpenAiSol ? normalizeOpenAiModel(model)
-      : upgradingRequestySol ? normalizeRequestyModel(model) : model;
+      : (upgradingRequestySol || upgradingRequestyHelium) ? normalizeRequestyModel(model) : model;
     const spec = extra === undefined ? modelSpec(provider, targetModel) : null;
     if (!spec) continue;
     // A saved choice for the new model takes precedence over its predecessor.
     const upgradingSol = upgradingOpenAiSol || upgradingRequestySol;
-    if (upgradingSol && Object.prototype.hasOwnProperty.call(preferences, spec.key)) continue;
+    if (targetModel !== model && Object.prototype.hasOwnProperty.call(preferences, spec.key)) continue;
     if (upgradingRequestySol && model === 'gpt-6-sol' &&
         Object.prototype.hasOwnProperty.call(preferences, 'requesty:gpt-6.1-sol')) continue;
     if (spec.options.some((option) => option.value === value)) safe[spec.key] = value;
@@ -7477,9 +7478,9 @@ const REQUESTY_VARIANTS = {
     pricingModelId: "gemini-4-carbon",
     reasoningSelector: "dedicated"
   },
-  "gemini-4-hydrogen": {
-    requestyModelId: REQUESTY_ROUTE_IDS["gemini-4-hydrogen"],
-    pricingModelId: "gemini-4-hydrogen",
+  "gemini-helium": {
+    requestyModelId: REQUESTY_ROUTE_IDS["gemini-helium"],
+    pricingModelId: "gemini-helium",
     reasoningSelector: "dedicated"
   },
   "gemini-3.8-flash": {
@@ -21595,7 +21596,7 @@ const { window, document, sessionStorage, localStorage, setTimeout, clearTimeout
 //   - Gemini 4 Neon    -> vertex/gemini-4-neon@eu             (Google Vertex AI, EU)
 //   - Gemini 4 Argon   -> vertex/gemini-4-argon@eu            (Google Vertex AI, EU)
 //   - Gemini 4 Carbon  -> vertex/gemini-4-carbon@eu           (Google Vertex AI, EU)
-//   - Gemini 4 Hydrogen -> vertex/gemini-4-hydrogen@eu        (Google Vertex AI, EU)
+//   - Gemini Helium     -> vertex/gemini-helium@eu            (Google Vertex AI, EU)
 //   - Gemini 3.8 Flash -> vertex/gemini-3.8-flash@eu          (Google Vertex AI, EU)
 //   - DeepSeek V4 Pro  -> tensorx/deepseek-v4-pro-0813         (TensorX, EU)
 //   - DeepSeek V4.1    -> sference/deepseek-v4.1-flash        (Sference, EU)
@@ -21745,9 +21746,9 @@ const VARIANTS = Object.freeze({
     pricingModelId: "gemini-4-carbon",
     reasoningSelector: "dedicated"
   },
-  "gemini-4-hydrogen": {
-    requestyModelId: REQUESTY_ROUTE_IDS["gemini-4-hydrogen"],
-    pricingModelId: "gemini-4-hydrogen",
+  "gemini-helium": {
+    requestyModelId: REQUESTY_ROUTE_IDS["gemini-helium"],
+    pricingModelId: "gemini-helium",
     reasoningSelector: "dedicated"
   },
   "gemini-3.8-flash": {
@@ -21818,7 +21819,7 @@ function resolveEffectiveMode() {
 
 function resolveReasoningLevel(variantKey, variantConfig) {
   // Claude Opus / Haiku 5.5, GPT-5 Nano, GPT-5.6, GPT-6 Luna / GPT-6.1 Terra / GPT-6.2 Sol,
-  // Gemini 4 Carbon / Neon / Argon / Hydrogen, Gemini 3.8 Flash, DeepSeek,
+  // Gemini 4 Carbon / Neon / Argon, Gemini Helium, Gemini 3.8 Flash, DeepSeek,
   // and Mistral Large 4 use the dedicated selector.
   // Its options are hydrated for the selected model by provider-persistence.js.
   if (variantConfig?.reasoningSelector === "provider-default") return null;
@@ -22087,7 +22088,7 @@ function initRequestyGemini4Carbon() {
   bindGenerateNoteButton(generateNote);
 }
 
-function initRequestyGemini4Hydrogen() {
+function initRequestyGeminiHelium() {
   bindGenerateNoteButton(generateNote);
 }
 
@@ -22129,7 +22130,7 @@ return Object.freeze(Object.defineProperties({}, {"initRequestyClaudeOpus55": { 
 "initRequestyGemini4Neon": { enumerable: true, get: () => initRequestyGemini4Neon },
 "initRequestyGemini4Argon": { enumerable: true, get: () => initRequestyGemini4Argon },
 "initRequestyGemini4Carbon": { enumerable: true, get: () => initRequestyGemini4Carbon },
-"initRequestyGemini4Hydrogen": { enumerable: true, get: () => initRequestyGemini4Hydrogen },
+"initRequestyGeminiHelium": { enumerable: true, get: () => initRequestyGeminiHelium },
 "initRequestyGemini38Flash": { enumerable: true, get: () => initRequestyGemini38Flash },
 "initRequestyDeepSeekV4Pro": { enumerable: true, get: () => initRequestyDeepSeekV4Pro },
 "initRequestyDeepSeekV41Flash": { enumerable: true, get: () => initRequestyDeepSeekV41Flash },

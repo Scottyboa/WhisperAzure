@@ -19,7 +19,7 @@ const TEXT_PRICE_GROUPS = [
       { model: "Gemini 4 Carbon (EU, 50% off)", id: REQUESTY_ROUTE_IDS["gemini-4-carbon"], context: "1M", input: "$2.20", output: "$11.00" },
       { model: "Gemini 4 Neon", id: REQUESTY_ROUTE_IDS["gemini-4-neon"], context: "1M", input: "$3.30", output: "$16.50" },
       { model: "Gemini 4 Argon (50% off)", id: REQUESTY_ROUTE_IDS["gemini-4-argon"], context: "1M", input: "$2.20", output: "$11.00" },
-      { model: "Gemini 4 Hydrogen", id: REQUESTY_ROUTE_IDS["gemini-4-hydrogen"], context: "1M", input: "$1.65", output: "$8.25" },
+      { model: "Gemini Helium (EU)", id: REQUESTY_ROUTE_IDS["gemini-helium"], context: "1M", input: "$1.65", cachedInput: "$0.083", output: "$8.25" },
       { model: "Gemini 3.8 Flash", id: REQUESTY_ROUTE_IDS["gemini-3.8-flash"], context: "1M", input: "$0.825", output: "$4.125" },
       { model: "DeepSeek V4 Pro", id: REQUESTY_ROUTE_IDS["deepseek-v4-pro-0813"], context: "1M", input: "$1.75", output: "$3.50" },
       { model: "DeepSeek V4.1 Flash", id: REQUESTY_ROUTE_IDS["deepseek-v4.1-flash"], context: "1M", input: "$0.50", output: "$1.50" },

@@ -230,14 +230,14 @@ const NOTE_PROVIDER_REGISTRY = {
     modulePath: './requesty.js',
     initExportName: 'initRequestyGemini4Carbon',
   },
-  'requesty-gemini4-hydrogen': {
-    id: 'requesty-gemini4-hydrogen',
-    label: 'Requesty Gemini 4 Hydrogen',
+  'requesty-gemini-helium': {
+    id: 'requesty-gemini-helium',
+    label: 'Requesty Gemini Helium (EU)',
     uiProvider: 'requesty',
-    requestyModel: 'gemini-4-hydrogen',
+    requestyModel: 'gemini-helium',
     mode: DEFAULTS.noteMode,
     modulePath: './requesty.js',
-    initExportName: 'initRequestyGemini4Hydrogen',
+    initExportName: 'initRequestyGeminiHelium',
   },
   'requesty-gpt56-luna': {
     id: 'requesty-gpt56-luna',
@@ -345,7 +345,7 @@ export const REQUESTY_ROUTE_IDS = Object.freeze({
   'gemini-4-neon': 'vertex/gemini-4-neon@eu',
   'gemini-4-argon': 'vertex/gemini-4-argon@eu',
   'gemini-4-carbon': 'vertex/gemini-4-carbon@eu',
-  'gemini-4-hydrogen': 'vertex/gemini-4-hydrogen@eu',
+  'gemini-helium': 'vertex/gemini-helium@eu',
   'gemini-3.8-flash': 'vertex/gemini-3.8-flash@eu',
   'deepseek-v4-pro-0813': 'tensorx/deepseek-v4-pro-0813',
   'deepseek-v4.1-flash': 'sference/deepseek-v4.1-flash',
@@ -369,7 +369,7 @@ const REQUESTY_MODEL_OPTIONS = [
   { value: 'gemini-4-neon', label: 'Gemini 4 Neon' },
   { value: 'gemini-4-carbon', label: 'Gemini 4 Carbon' },
   { value: 'gemini-4-argon', label: 'Gemini 4 Argon' },
-  { value: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen' },
+  { value: 'gemini-helium', label: 'Gemini Helium (EU)' },
   { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
   { value: 'deepseek-v4-pro-0813', label: 'DeepSeek V4 Pro' },
   { value: 'deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash' },
@@ -425,7 +425,7 @@ const REQUESTY_GPT56_REASONING_OPTIONS = [
   { value: 'xhigh', label: 'X-high' },
 ];
 
-const REQUESTY_GEMINI_MODELS = new Set(['gemini-4-carbon', 'gemini-4-neon', 'gemini-4-argon', 'gemini-4-hydrogen', 'gemini-3.8-flash']);
+const REQUESTY_GEMINI_MODELS = new Set(['gemini-4-carbon', 'gemini-4-neon', 'gemini-4-argon', 'gemini-helium', 'gemini-3.8-flash']);
 
 // The app exposes low | medium | high for these Gemini models, defaulting to low.
 const REQUESTY_GEMINI_REASONING_OPTIONS = [
@@ -638,6 +638,7 @@ export function normalizeRequestyModel(value) {
   if (raw === 'claude-sonnet-5') return 'claude-sonnet-5-5';
   if (raw === 'gpt-6-sol' || raw === 'gpt-6.1-sol') return 'gpt-6.2-sol';
   if (raw === 'gemini-3.7-flash') return 'gemini-3.8-flash';
+  if (raw === 'gemini-4-hydrogen') return 'gemini-helium';
   if (raw === 'kimi-k3') return 'deepseek-v4.1-flash-1214';
   return REQUESTY_MODEL_OPTIONS.some((item) => item.value === raw)
     ? raw
@@ -765,6 +766,7 @@ export function normalizeNoteEffectiveProvider(value) {
   if (raw === 'openai-gpt6-sol' || raw === 'gpt-6-sol') return 'openai-gpt61-sol';
   // Migrate effective-provider ids saved before Gemini 3.8 replaced 3.7.
   if (raw === 'requesty-gemini37-flash') return 'requesty-gemini38-flash';
+  if (raw === 'requesty-gemini4-hydrogen') return 'requesty-gemini-helium';
   if (raw === 'requesty-kimi-k3') return 'requesty-deepseek-v4-1-flash-1214';
   // Existing workspaces keep Requesty selected when Sol is upgraded.
   if (raw === 'requesty-gpt6-sol' || raw === 'requesty-gpt61-sol') return 'requesty-gpt62-sol';
@@ -972,7 +974,7 @@ export function getNoteUiVisibility({ provider, openaiModel, requestyModel } = {
   // (#gpt5Reasoning, None/Low/Medium/High). Claude Sonnet 5.5 maps
   // reasoning_effort to a thinking budget ("None" omits it), while GPT-5.5
   // uses the native OpenAI effort string. Claude Opus / Haiku 5.5, GPT-5 Nano,
-  // GPT-5.6, GPT-6 Luna / GPT-6.1 Terra / GPT-6.2 Sol, Gemini 4 Carbon / Neon / Argon / Hydrogen and 3.8 Flash,
+  // GPT-5.6, GPT-6 Luna / GPT-6.1 Terra / GPT-6.2 Sol, Gemini 4 Carbon / Neon / Argon, Gemini Helium and Gemini 3.8 Flash,
   // DeepSeek V4 Pro/V4.1 Flash and Mistral Large 4 use the dedicated
   // Requesty selector because their valid
   // option sets differ from the shared selector.
