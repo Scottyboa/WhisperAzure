@@ -35,7 +35,7 @@ export const indexTranslations = {
   <p><strong>Requesty — rekommenderas för nya användare</strong></p>
   <p>Requesty ger tillgång till modeller från flera utvecklare genom en enda API-nyckel. Valen i appen är avsiktligt begränsade till utvalda driftsättningar som är avsedda för behandling inom EU, utan återanvändning för modellträning och med lämpliga inställningar för lagring.</p>
   <ul>
-    <li>Claude Opus 5.5</li><li>Claude Sonnet 5.5</li>
+    <li>Claude Opus 5.5</li><li>Claude Sonnet 5.6</li>
     <li>Claude Haiku 5.5</li><li>GPT-6.2 Sol</li><li>GPT-6.1 Terra</li><li>GPT-6 Luna</li><li>GPT-5.6 Sol</li><li>GPT-5.6 Terra</li><li>GPT-5.6 Luna</li><li>GPT-5.5</li><li>GPT-5 Nano</li><li>Gemini 4 Carbon (EU)</li><li>Gemini 4 Neon</li><li>Gemini 4 Argon</li><li>Gemini 4 Hydrogen</li><li>Gemini 3.8 Flash</li><li>DeepSeek V4 Pro</li><li>DeepSeek V4.1 Flash</li><li>DeepSeek V4.1 Flash 1214 (Melious, EU)</li><li>Mistral Large 4</li>
   </ul>
   <p><strong>Andra leverantörer som stöds</strong></p>
@@ -49,12 +49,13 @@ export const indexTranslations = {
   <p><strong>Praktisk vägledning för Requesty-modeller</strong></p>
   <ul>
     <li><strong>Högsta kvalitet:</strong> Gemini 4 Argon, Claude Opus 5.5 och GPT-5.6 Sol</li>
-    <li><strong>Starka allroundval:</strong> Claude Sonnet 5.5, GPT-6.1 Terra, GPT-5.6 Terra, GPT-5.5 och DeepSeek V4 Pro</li>
+    <li><strong>Starka allroundval:</strong> Claude Sonnet 5.6, GPT-6.1 Terra, GPT-5.6 Terra, GPT-5.5 och DeepSeek V4 Pro</li>
     <li><strong>Snabbhet och värde:</strong> Claude Haiku 5.5, GPT-5.6 Luna, Gemini 3.8 Flash och DeepSeek V4.1 Flash</li>
     <li><strong>Billigast för sammanfattning och förbehandling:</strong> GPT-5 Nano</li>
     <li><strong>Ytterligare alternativ:</strong> DeepSeek V4.1 Flash 1214 (Melious, EU) och Mistral Large 4</li>
   </ul>
   <p>Claude Opus 5.5 stöder reasoning-nivåerna Low, Medium och High i appen; standardvalet är Low.</p>
+  <p>Claude Sonnet 5.6 körs på Google Vertex AI i EU via Requesty och använder adaptivt resonemang. Välj Low, Medium eller High. Low är standard.</p>
   <p>Claude Haiku 5.5 har reasoning-valen Off, Low, Medium och High; standardvalet är Medium. Off stänger av tänkandet.</p>
   <p>Haiku 5.5 använder AWS Bedrock via Requestys EU-router, med Stockholm som ingångsregion. Modellbearbetningen kan ske i andra EU-regioner. Modellrutten har zero data retention och använder inte dina data för träning. Aktivera Zero Data Retention hos Requesty enligt installationsguiden.</p>
   <p>Gemini 4 Neon körs via Requesty på en fast Google Vertex AI-slutpunkt i EU. Appen erbjuder resonemangsnivåerna Low, Medium och High, med Low som standard.</p>
@@ -192,7 +193,7 @@ Den enklaste rekommenderade konfigurationen för nya användare är:<br>
 2. <strong>Requesty</strong> för anteckningsgenerering.<br><br>
 
 <strong>STT-alternativ:</strong> Soniox batch, Soniox batch med talaretiketter, Soniox realtid, OpenAI gpt-4o-transcribe och Mistral Voxtral Mini Transcribe.<br><br>
-<strong>Anteckningsleverantörer:</strong> Requesty (Claude Opus 5.5, Claude Sonnet 5.5, Claude Haiku 5.5, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna, GPT-5.6 Sol/Terra/Luna, GPT-5.5, GPT-5 Nano, Gemini 4 Carbon (EU), Gemini 4 Neon, Gemini 4 Argon, Gemini 4 Hydrogen, Gemini 3.8 Flash, DeepSeek V4 Pro, DeepSeek V4.1 Flash, DeepSeek V4.1 Flash 1214 (Melious, EU) och Mistral Large 4), OpenAI (GPT-6.1 Sol, GPT-6 Luna, GPT-5.6 Sol/Terra/Luna och GPT-5 Nano), AWS Bedrock (Claude Haiku/Sonnet/Opus) och Mistral Large.<br><br>
+<strong>Anteckningsleverantörer:</strong> Requesty (Claude Opus 5.5, Claude Sonnet 5.6, Claude Haiku 5.5, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna, GPT-5.6 Sol/Terra/Luna, GPT-5.5, GPT-5 Nano, Gemini 4 Carbon (EU), Gemini 4 Neon, Gemini 4 Argon, Gemini 4 Hydrogen, Gemini 3.8 Flash, DeepSeek V4 Pro, DeepSeek V4.1 Flash, DeepSeek V4.1 Flash 1214 (Melious, EU) och Mistral Large 4), OpenAI (GPT-6.1 Sol, GPT-6 Luna, GPT-5.6 Sol/Terra/Luna och GPT-5 Nano), AWS Bedrock (Claude Haiku/Sonnet/Opus) och Mistral Large.<br><br>
 
 <hr><br>
 <strong>Soniox — rekommenderad STT-konfiguration</strong><br>
@@ -249,7 +250,7 @@ En API-nyckel gör inte en tjänst automatiskt GDPR-kompatibel. Kontrollera DPA,
   <p><strong>2. Anteckningsgenerering</strong> (USD per en miljon input-/output-token)</p>
   <ul>
     <li>Claude Opus 5.5: cirka 4,40 / 22,00 USD</li>
-    <li>Claude Sonnet 5.5: cirka 2,20 / 11,00 USD</li>
+    <li>Claude Sonnet 5.6: cirka 2,20 / 11,00 USD (cachelagrad indata: 0,11 USD)</li>
     <li>Claude Haiku 5.5: cirka 0,11 / 0,55 USD</li>
     <li>GPT-6.2 Sol: cirka 2,40 / 12,00 USD</li>
     <li>GPT-6.1 Terra: cirka 1,20 / 6,00 USD</li>
@@ -283,7 +284,7 @@ En API-nyckel gör inte en tjänst automatiskt GDPR-kompatibel. Kontrollera DPA,
     <li>Soniox-transkription: cirka 0,026 USD</li>
     <li>GPT-5 Nano-anteckning: cirka 0,0003 USD</li>
     <li>Gemini 4 Argon: cirka 0,010 USD</li><li>Gemini 3.8 Flash: cirka 0,004 USD</li>
-    <li>Claude Sonnet 5.5: cirka 0,010 USD</li>
+    <li>Claude Sonnet 5.6: cirka 0,010 USD</li>
     <li>Claude Haiku 5.5: cirka 0,0005 USD</li>
     <li>Claude Opus 5.5: cirka 0,020 USD</li>
     <li>GPT-5.6 Sol: cirka 0,020 USD</li>

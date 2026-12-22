@@ -55,7 +55,7 @@ export const indexTranslations = {
   </p>
   <ul>
     <li>Claude Opus 5.5</li>
-    <li>Claude Sonnet 5.5</li>
+    <li>Claude Sonnet 5.6</li>
     <li>Claude Haiku 5.5</li>
     <li>GPT-6.2 Sol</li>
     <li>GPT-6.1 Terra</li>
@@ -94,12 +94,13 @@ export const indexTranslations = {
   <p>This is an opinionated guide for typical note-generation use rather than an objective medical benchmark:</p>
   <ul>
     <li><strong>Maximum quality:</strong> Gemini 4 Argon, Claude Opus 5.5 and GPT-5.6 Sol</li>
-    <li><strong>Strong general-purpose choices:</strong> Claude Sonnet 5.5, GPT-6.1 Terra, GPT-5.6 Terra, GPT-5.5 and DeepSeek V4 Pro</li>
+    <li><strong>Strong general-purpose choices:</strong> Claude Sonnet 5.6, GPT-6.1 Terra, GPT-5.6 Terra, GPT-5.5 and DeepSeek V4 Pro</li>
     <li><strong>Faster/value-oriented choices:</strong> Claude Haiku 5.5, GPT-5.6 Luna, Gemini 3.8 Flash and DeepSeek V4.1 Flash</li>
     <li><strong>Lowest-cost summarisation and preprocessing:</strong> GPT-5 Nano</li>
     <li><strong>Additional alternatives:</strong> DeepSeek V4.1 Flash 1214 (Melious, EU) and Mistral Large 4</li>
   </ul>
   <p>Claude Opus 5.5 supports Low, Medium and High reasoning in the app; the default is Low.</p>
+  <p>Claude Sonnet 5.6 runs on Google Vertex AI in the EU through Requesty and uses adaptive thinking. Choose Low, Medium or High. The default is Low.</p>
   <p>Claude Haiku 5.5 supports Off, Low, Medium and High reasoning; the default is Medium. Off disables thinking.</p>
   <p>Haiku 5.5 uses AWS Bedrock through Requesty’s EU router, with Stockholm as the entry point. Inference can run in other EU regions. The model route has zero data retention and does not use your data for training. Enable Zero Data Retention in Requesty as described in the setup guide.</p>
   <p>Gemini 4 Neon runs through Requesty on a fixed Google Vertex AI endpoint in the EU. The app offers Low, Medium and High reasoning, with Low as the default.</p>
@@ -265,7 +266,7 @@ This gives access to high-quality transcription and a curated selection of newer
 - Mistral Voxtral Mini Transcribe<br><br>
 
 <strong>Note-generation providers in the app</strong><br>
-- Requesty: Claude Opus 5.5, Claude Sonnet 5.5, Claude Haiku 5.5, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna, GPT-5.6 Sol, GPT-5.6 Terra, GPT-5.6 Luna, GPT-5.5, GPT-5 Nano, Gemini 4 Carbon (EU), Gemini 4 Neon, Gemini 4 Argon, Gemini 4 Hydrogen, Gemini 3.8 Flash, DeepSeek V4 Pro, DeepSeek V4.1 Flash, DeepSeek V4.1 Flash 1214 (Melious, EU) and Mistral Large 4<br>
+- Requesty: Claude Opus 5.5, Claude Sonnet 5.6, Claude Haiku 5.5, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna, GPT-5.6 Sol, GPT-5.6 Terra, GPT-5.6 Luna, GPT-5.5, GPT-5 Nano, Gemini 4 Carbon (EU), Gemini 4 Neon, Gemini 4 Argon, Gemini 4 Hydrogen, Gemini 3.8 Flash, DeepSeek V4 Pro, DeepSeek V4.1 Flash, DeepSeek V4.1 Flash 1214 (Melious, EU) and Mistral Large 4<br>
 - OpenAI: GPT-6.1 Sol, GPT-6 Luna, GPT-5.6 Sol, GPT-5.6 Terra, GPT-5.6 Luna and GPT-5 Nano<br>
 - AWS Bedrock: Claude Haiku 4.5, Claude Sonnet 4.5/4.6 and Claude Opus 4.5/4.6/4.7<br>
 - Mistral: Mistral Large<br><br>
@@ -370,7 +371,7 @@ priceModalText: `
   <p><strong>Requesty models currently configured in the app</strong></p>
   <ul>
     <li>Claude Opus 5.5: approximately 4.40 / 22.00 USD</li>
-    <li>Claude Sonnet 5.5: approximately 2.20 / 11.00 USD</li>
+    <li>Claude Sonnet 5.6: approximately 2.20 / 11.00 USD (cached input: 0.11 USD)</li>
     <li>Claude Haiku 5.5: approximately 0.11 / 0.55 USD</li>
     <li>GPT-6.2 Sol: approximately 2.40 / 12.00 USD</li>
     <li>GPT-6.1 Terra: approximately 1.20 / 6.00 USD</li>
@@ -429,7 +430,7 @@ priceModalText: `
     <li><strong>GPT-5 Nano note:</strong> approximately 0.0003 USD at the example token count.</li>
     <li><strong>Gemini 4 Argon note:</strong> approximately 0.010 USD.</li>
     <li><strong>Gemini 3.8 Flash note:</strong> approximately 0.004 USD.</li>
-    <li><strong>Claude Sonnet 5.5 note:</strong> approximately 0.010 USD.</li>
+    <li><strong>Claude Sonnet 5.6 note:</strong> approximately 0.010 USD.</li>
     <li><strong>Claude Haiku 5.5 note:</strong> approximately 0.0005 USD.</li>
     <li><strong>Claude Opus 5.5 note:</strong> approximately 0.020 USD.</li>
     <li><strong>GPT-5.6 Sol note:</strong> approximately 0.020 USD.</li>

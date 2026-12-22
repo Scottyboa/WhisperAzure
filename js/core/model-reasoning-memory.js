@@ -41,17 +41,18 @@ export function sanitizeModelReasoningPreferences(preferences) {
     const [provider, model, extra] = key.split(':');
     const upgradingOpenAiSol = provider === 'openai' && model === 'gpt-6-sol';
     const upgradingRequestySol = provider === 'requesty' && (model === 'gpt-6-sol' || model === 'gpt-6.1-sol');
+    const upgradingRequestySonnet = provider === 'requesty' && model === 'claude-sonnet-5-5';
     const targetModel = upgradingOpenAiSol ? normalizeOpenAiModel(model)
-      : upgradingRequestySol ? normalizeRequestyModel(model) : model;
+      : (upgradingRequestySol || upgradingRequestySonnet) ? normalizeRequestyModel(model) : model;
     const spec = extra === undefined ? modelSpec(provider, targetModel) : null;
     if (!spec) continue;
     // A saved choice for the new model takes precedence over its predecessor.
     const upgradingSol = upgradingOpenAiSol || upgradingRequestySol;
-    if (upgradingSol && Object.prototype.hasOwnProperty.call(preferences, spec.key)) continue;
+    if (targetModel !== model && Object.prototype.hasOwnProperty.call(preferences, spec.key)) continue;
     if (upgradingRequestySol && model === 'gpt-6-sol' &&
         Object.prototype.hasOwnProperty.call(preferences, 'requesty:gpt-6.1-sol')) continue;
     if (spec.options.some((option) => option.value === value)) safe[spec.key] = value;
-    else if (upgradingSol && value === 'none') safe[spec.key] = spec.fallback;
+    else if ((upgradingSol || upgradingRequestySonnet) && value === 'none') safe[spec.key] = spec.fallback;
   }
   return safe;
 }

@@ -160,7 +160,7 @@ import {
 
   // Requesty (EU router) — published endpoint rates, USD per 1M tokens.
   // claude-opus-5-5: bedrock/claude-opus-5-5@eu-north-1 rates
-  // claude-sonnet-5-5: vertex/claude-sonnet-5-5@eu rates (EU regional pricing)
+  // claude-sonnet-5-6: vertex/claude-sonnet-5-6@eu rates (EU regional pricing)
   // claude-haiku-5-5: bedrock/claude-haiku-5-5@eu-north-1 rates
   // gpt-6-luna / gpt-6.1-terra / gpt-6.2-sol: Azure Sweden Central rates from Requesty's model cards
   // gpt-5.5:         azure/gpt-5.5@swedencentral rates
@@ -175,7 +175,8 @@ import {
   // mistral-large-4:  mistral/mistral-large-4 discounted EU endpoint rates
   const REQUESTY_USD_PER_MTOK = {
     "claude-opus-5-5": { input: 4.4, output: 22.0 },
-    "claude-sonnet-5-5": { input: 2.2, output: 11.0 },
+    "claude-sonnet-5-5": { input: 2.2, output: 11.0 }, // Historical Requesty usage only.
+    "claude-sonnet-5-6": { input: 2.2, output: 11.0, cachedInput: 0.11, cacheWrite: 2.75, cacheWrite1h: 4.40 },
     "claude-haiku-5-5": { input: 0.11, output: 0.55 },
     "gpt-6.1-sol": { input: 2.4, output: 12.0 }, // Historical Requesty usage only.
     "gpt-6.2-sol": { input: 2.4, output: 12.0 },
@@ -349,13 +350,18 @@ import {
     });
   }
 
-  function estimateUsdFromRates({ rates, inputTokens, outputTokens, cachedInputTokens }) {
+  function estimateUsdFromRates({ rates, inputTokens, outputTokens, cachedInputTokens, cacheWriteTokens, cacheWrite1hTokens }) {
     const inTok = Number(inputTokens);
     const outTok = Number(outputTokens);
     if (!Number.isFinite(inTok) || !Number.isFinite(outTok)) return null;
 
     const cached = rates.cachedInput == null ? 0 : Math.min(inTok, Math.max(0, cachedInputTokens ?? 0));
-    const inputUsd = ((inTok - cached) * rates.input + cached * (rates.cachedInput ?? 0)) / 1_000_000;
+    const written = rates.cacheWrite == null ? 0 : Math.min(inTok - cached, Math.max(0, cacheWriteTokens ?? 0));
+    const writtenForHour = rates.cacheWrite1h == null ? 0 : Math.min(written, Math.max(0, cacheWrite1hTokens ?? 0));
+    const inputUsd = (
+      (inTok - cached - written) * rates.input + cached * (rates.cachedInput ?? 0) +
+      (written - writtenForHour) * (rates.cacheWrite ?? 0) + writtenForHour * (rates.cacheWrite1h ?? 0)
+    ) / 1_000_000;
     const outputUsd = (outTok / 1_000_000) * rates.output;
     return inputUsd + outputUsd;
   }
@@ -411,6 +417,8 @@ import {
         inputTokens: payload.inputTokens,
         outputTokens: payload.outputTokens,
         cachedInputTokens: payload.meta?.cachedInputTokens,
+        cacheWriteTokens: payload.meta?.cacheWriteTokens,
+        cacheWrite1hTokens: payload.meta?.cacheWrite1hTokens,
       });
       if (baseUsd == null) return null;
 
@@ -563,10 +571,6 @@ import {
       }
     }
 
-    if (totalTokens == null && inputTokens != null && outputTokens != null) {
-      totalTokens = inputTokens + outputTokens;
-    }
-
     const effectiveProviderKey = providerKey
       ? resolveUsageProviderKey(providerKey, modelId)
       : getEffectiveProviderKey();
@@ -575,8 +579,17 @@ import {
     // it into normalized metadata here so this works for both the primary and
     // secondary note generators, even when a caller does not pass it itself.
     if (isRequestyEffectiveNoteProvider(effectiveProviderKey)) {
-      const cached = toFiniteInt(usage?.prompt_tokens_details?.cached_tokens);
+      const cacheRead = toFiniteInt(usage?.cache_read_input_tokens);
+      const cacheWrite = toFiniteInt(usage?.cache_creation_input_tokens);
+      // Messages reports uncached input separately from cache reads and writes.
+      if (inputTokens != null && usage?.input_tokens != null && (cacheRead != null || cacheWrite != null)) {
+        inputTokens += (cacheRead ?? 0) + (cacheWrite ?? 0);
+      }
+      const cached = cacheRead ?? toFiniteInt(usage?.prompt_tokens_details?.cached_tokens);
       if (cached != null) outMeta.cachedInputTokens = cached;
+      if (cacheWrite != null) outMeta.cacheWriteTokens = cacheWrite;
+      const cacheWrite1h = toFiniteInt(usage?.cache_creation?.ephemeral_1h_input_tokens);
+      if (cacheWrite1h != null) outMeta.cacheWrite1hTokens = cacheWrite1h;
       const rawReportedCost = usage?.cost ?? outMeta.requestyReportedCost;
       if (rawReportedCost !== null && rawReportedCost !== undefined && rawReportedCost !== "") {
         const reportedCost = Number(rawReportedCost);
@@ -584,6 +597,10 @@ import {
           outMeta.requestyReportedCost = reportedCost;
         }
       }
+    }
+
+    if (totalTokens == null && inputTokens != null && outputTokens != null) {
+      totalTokens = inputTokens + outputTokens;
     }
 
     const effectiveModelId = modelId

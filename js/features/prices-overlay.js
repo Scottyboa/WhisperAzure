@@ -6,7 +6,7 @@ const TEXT_PRICE_GROUPS = [
     provider: "Requesty",
     rows: [
       { model: "Claude Opus 5.5", id: REQUESTY_ROUTE_IDS["claude-opus-5-5"], context: "1M", input: "$4.40", output: "$22.00" },
-      { model: "Claude Sonnet 5.5", id: REQUESTY_ROUTE_IDS["claude-sonnet-5-5"], context: "1M", input: "$2.20", output: "$11.00" },
+      { model: "Claude Sonnet 5.6", id: REQUESTY_ROUTE_IDS["claude-sonnet-5-6"], context: "1M", input: "$2.20", cachedInput: "$0.11", output: "$11.00" },
       { model: "Claude Haiku 5.5", id: REQUESTY_ROUTE_IDS["claude-haiku-5-5"], context: "1M", input: "$0.11", output: "$0.55" },
       { model: "GPT-6.2 Sol", id: REQUESTY_ROUTE_IDS["gpt-6.2-sol"], context: "1.1M", input: "$2.40", output: "$12.00" },
       { model: "GPT-6.1 Terra", id: REQUESTY_ROUTE_IDS["gpt-6.1-terra"], context: "1.1M", input: "$1.20", output: "$6.00" },

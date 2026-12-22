@@ -56,7 +56,7 @@ export const indexTranslations = {
   </p>
   <ul>
     <li>Claude Opus 5.5</li>
-    <li>Claude Sonnet 5.5</li>
+    <li>Claude Sonnet 5.6</li>
     <li>Claude Haiku 5.5</li>
     <li>GPT-6.2 Sol</li>
     <li>GPT-6.1 Terra</li>
@@ -95,12 +95,13 @@ export const indexTranslations = {
   <p>Dette er en skjønnsmessig veiledning for vanlig notatgenerering, ikke en objektiv medisinsk benchmark:</p>
   <ul>
     <li><strong>Maksimal kvalitet:</strong> Gemini 4 Argon, Claude Opus 5.5 og GPT-5.6 Sol</li>
-    <li><strong>Sterke allroundvalg:</strong> Claude Sonnet 5.5, GPT-6.1 Terra, GPT-5.6 Terra, GPT-5.5 og DeepSeek V4 Pro</li>
+    <li><strong>Sterke allroundvalg:</strong> Claude Sonnet 5.6, GPT-6.1 Terra, GPT-5.6 Terra, GPT-5.5 og DeepSeek V4 Pro</li>
     <li><strong>Raskere og rimeligere valg:</strong> Claude Haiku 5.5, GPT-5.6 Luna, Gemini 3.8 Flash og DeepSeek V4.1 Flash</li>
     <li><strong>Billigst til sammendrag og forbehandling:</strong> GPT-5 Nano</li>
     <li><strong>Ytterligere alternativer:</strong> DeepSeek V4.1 Flash 1214 (Melious, EU) og Mistral Large 4</li>
   </ul>
   <p>Claude Opus 5.5 støtter reasoning-nivåene Low, Medium og High i appen; standardvalget er Low.</p>
+  <p>Claude Sonnet 5.6 kjøres på Google Vertex AI i EU via Requesty og bruker adaptiv resonnering. Velg Low, Medium eller High. Standard er Low.</p>
   <p>Claude Haiku 5.5 har reasoning-valgene Off, Low, Medium og High; standardvalget er Medium. Off slår av tenking.</p>
   <p>Haiku 5.5 bruker AWS Bedrock via Requestys EU-ruter, med Stockholm som inngangsregion. Modellbehandlingen kan skje i andre EU-regioner. Modellruten har zero data retention og bruker ikke dataene dine til trening. Aktiver Zero Data Retention hos Requesty som beskrevet i oppsettsguiden.</p>
   <p>Gemini 4 Neon leveres via Requesty til et fast Google Vertex AI-endepunkt i EU. Appen tilbyr reasoning-nivåene Low, Medium og High, med Low som standard.</p>
@@ -265,7 +266,7 @@ Dette gir tilgang til transkripsjon av høy kvalitet og et kuratert utvalg nyere
 - Mistral Voxtral Mini Transcribe<br><br>
 
 <strong>Leverandører for notatgenerering i appen</strong><br>
-- Requesty: Claude Opus 5.5, Claude Sonnet 5.5, Claude Haiku 5.5, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna, GPT-5.6 Sol, GPT-5.6 Terra, GPT-5.6 Luna, GPT-5.5, GPT-5 Nano, Gemini 4 Carbon (EU), Gemini 4 Neon, Gemini 4 Argon, Gemini 4 Hydrogen, Gemini 3.8 Flash, DeepSeek V4 Pro, DeepSeek V4.1 Flash, DeepSeek V4.1 Flash 1214 (Melious, EU) og Mistral Large 4<br>
+- Requesty: Claude Opus 5.5, Claude Sonnet 5.6, Claude Haiku 5.5, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna, GPT-5.6 Sol, GPT-5.6 Terra, GPT-5.6 Luna, GPT-5.5, GPT-5 Nano, Gemini 4 Carbon (EU), Gemini 4 Neon, Gemini 4 Argon, Gemini 4 Hydrogen, Gemini 3.8 Flash, DeepSeek V4 Pro, DeepSeek V4.1 Flash, DeepSeek V4.1 Flash 1214 (Melious, EU) og Mistral Large 4<br>
 - OpenAI: GPT-6.1 Sol, GPT-6 Luna, GPT-5.6 Sol, GPT-5.6 Terra, GPT-5.6 Luna og GPT-5 Nano<br>
 - AWS Bedrock: Claude Haiku 4.5, Claude Sonnet 4.5/4.6 og Claude Opus 4.5/4.6/4.7<br>
 - Mistral: Mistral Large<br><br>
@@ -370,7 +371,7 @@ En API-nøkkel alene gjør ikke en tjeneste GDPR-kompatibel. Kontroller leverand
   <p><strong>Requesty-modeller som nå er konfigurert i appen</strong></p>
   <ul>
     <li>Claude Opus 5.5: omtrent 4,40 / 22,00 USD</li>
-    <li>Claude Sonnet 5.5: omtrent 2,20 / 11,00 USD</li>
+    <li>Claude Sonnet 5.6: omtrent 2,20 / 11,00 USD (hurtigbufret input: 0,11 USD)</li>
     <li>Claude Haiku 5.5: omtrent 0,11 / 0,55 USD</li>
     <li>GPT-6.2 Sol: omtrent 2,40 / 12,00 USD</li>
     <li>GPT-6.1 Terra: omtrent 1,20 / 6,00 USD</li>
@@ -429,7 +430,7 @@ En API-nøkkel alene gjør ikke en tjeneste GDPR-kompatibel. Kontroller leverand
     <li><strong>GPT-5 Nano-notat:</strong> omtrent 0,0003 USD med eksempelets tokenmengde.</li>
     <li><strong>Gemini 4 Argon-notat:</strong> omtrent 0,010 USD.</li>
     <li><strong>Gemini 3.8 Flash-notat:</strong> omtrent 0,004 USD.</li>
-    <li><strong>Claude Sonnet 5.5-notat:</strong> omtrent 0,010 USD.</li>
+    <li><strong>Claude Sonnet 5.6-notat:</strong> omtrent 0,010 USD.</li>
     <li><strong>Claude Haiku 5.5-notat:</strong> omtrent 0,0005 USD.</li>
     <li><strong>Claude Opus 5.5-notat:</strong> omtrent 0,020 USD.</li>
     <li><strong>GPT-5.6 Sol-notat:</strong> omtrent 0,020 USD.</li>

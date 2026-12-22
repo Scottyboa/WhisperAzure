@@ -142,12 +142,12 @@ const NOTE_PROVIDER_REGISTRY = {
   },
   'requesty-sonnet': {
     id: 'requesty-sonnet',
-    label: 'Requesty Claude Sonnet 5.5',
+    label: 'Requesty Claude Sonnet 5.6',
     uiProvider: 'requesty',
-    requestyModel: 'claude-sonnet-5-5',
+    requestyModel: 'claude-sonnet-5-6',
     mode: DEFAULTS.noteMode,
     modulePath: './requesty.js',
-    initExportName: 'initRequestyClaudeSonnet55',
+    initExportName: 'initRequestyClaudeSonnet56',
   },
   'requesty-haiku': {
     id: 'requesty-haiku',
@@ -332,7 +332,7 @@ const NOTE_UI_PROVIDER_OPTIONS = [
 // Exact Requesty model IDs shared by both generators, model info and Prices.
 export const REQUESTY_ROUTE_IDS = Object.freeze({
   'claude-opus-5-5': 'bedrock/claude-opus-5-5@eu-north-1',
-  'claude-sonnet-5-5': 'vertex/claude-sonnet-5-5@eu',
+  'claude-sonnet-5-6': 'vertex/claude-sonnet-5-6@eu',
   'claude-haiku-5-5': 'bedrock/claude-haiku-5-5@eu-north-1',
   'gpt-6-luna': 'azure/gpt-6-luna@swedencentral',
   'gpt-6.2-sol': 'azure/gpt-6.2-sol@swedencentral',
@@ -356,7 +356,7 @@ export const REQUESTY_ROUTE_IDS = Object.freeze({
 
 const REQUESTY_MODEL_OPTIONS = [
   { value: 'claude-opus-5-5', label: 'Claude Opus 5.5' },
-  { value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' },
+  { value: 'claude-sonnet-5-6', label: 'Claude Sonnet 5.6' },
   { value: 'claude-haiku-5-5', label: 'Claude Haiku 5.5' },
   { value: 'gpt-6.2-sol', label: 'GPT-6.2 Sol' },
   { value: 'gpt-6.1-terra', label: 'GPT-6.1 Terra' },
@@ -391,10 +391,9 @@ const REQUESTY_NANO_REASONING_OPTIONS = [
   { value: 'high', label: 'High' },
 ];
 
-// Claude Opus 5.5 always uses adaptive reasoning. The upstream model
-// supports additional effort levels, but the app intentionally exposes only
-// low | medium | high and defaults to low.
-const REQUESTY_OPUS55_REASONING_OPTIONS = [
+// Claude Opus 5.5 and Sonnet 5.6 always use adaptive reasoning.
+// The app exposes low | medium | high and defaults to low.
+const REQUESTY_ADAPTIVE_CLAUDE_REASONING_OPTIONS = [
   { value: 'low', label: 'Low' },
   { value: 'medium', label: 'Medium' },
   { value: 'high', label: 'High' },
@@ -635,7 +634,7 @@ export function normalizeRequestyModel(value) {
   const raw = String(value || '').trim().toLowerCase();
   // Backward compatibility: migrate retired model selections.
   if (raw === 'claude-opus-5') return 'claude-opus-5-5';
-  if (raw === 'claude-sonnet-5') return 'claude-sonnet-5-5';
+  if (raw === 'claude-sonnet-5' || raw === 'claude-sonnet-5-5') return 'claude-sonnet-5-6';
   if (raw === 'gpt-6-sol' || raw === 'gpt-6.1-sol') return 'gpt-6.2-sol';
   if (raw === 'gemini-3.7-flash') return 'gemini-3.8-flash';
   if (raw === 'kimi-k3') return 'deepseek-v4.1-flash-1214';
@@ -649,8 +648,8 @@ export function listRequestyNanoReasoningOptions(
 ) {
   const normalizedModel = normalizeRequestyModel(modelId);
   const options =
-    normalizedModel === 'claude-opus-5-5'
-      ? REQUESTY_OPUS55_REASONING_OPTIONS
+    normalizedModel === 'claude-opus-5-5' || normalizedModel === 'claude-sonnet-5-6'
+      ? REQUESTY_ADAPTIVE_CLAUDE_REASONING_OPTIONS
       : normalizedModel === 'claude-haiku-5-5'
         ? REQUESTY_HAIKU55_REASONING_OPTIONS
         : normalizedModel === 'mistral-large-4'
@@ -676,6 +675,7 @@ export function getDefaultRequestyReasoning(modelId = 'gpt-5-nano') {
   if (normalizedModel === 'claude-haiku-5-5') return 'medium';
   if (
     normalizedModel === 'claude-opus-5-5' ||
+    normalizedModel === 'claude-sonnet-5-6' ||
     REQUESTY_DEEPSEEK_MODELS.has(normalizedModel)
   ) return 'low';
   return REQUESTY_GPT6_MODELS.has(normalizedModel) ||
@@ -959,6 +959,7 @@ export function getNoteUiVisibility({ provider, openaiModel, requestyModel } = {
   const usesDedicatedRequestyReasoning =
     isRequesty &&
     (reqModel === 'claude-opus-5-5' ||
+      reqModel === 'claude-sonnet-5-6' ||
       reqModel === 'claude-haiku-5-5' ||
       reqModel === 'gpt-5-nano' ||
       REQUESTY_GEMINI_MODELS.has(reqModel) ||
@@ -968,10 +969,8 @@ export function getNoteUiVisibility({ provider, openaiModel, requestyModel } = {
       REQUESTY_GPT56_MODELS.has(reqModel));
 
   // Streaming/non-streaming (#noteProviderMode) is available for all Requesty
-  // models. For reasoning, most Requesty models share the OpenAI selector
-  // (#gpt5Reasoning, None/Low/Medium/High). Claude Sonnet 5.5 maps
-  // reasoning_effort to a thinking budget ("None" omits it), while GPT-5.5
-  // uses the native OpenAI effort string. Claude Opus / Haiku 5.5, GPT-5 Nano,
+  // models. GPT-5.5 uses the shared #gpt5Reasoning selector. Claude Opus
+  // and Haiku 5.5, Claude Sonnet 5.6, GPT-5 Nano,
   // GPT-5.6, GPT-6 Luna / GPT-6.1 Terra / GPT-6.2 Sol, Gemini 4 Carbon / Neon / Argon / Hydrogen and 3.8 Flash,
   // DeepSeek V4 Pro/V4.1 Flash and Mistral Large 4 use the dedicated
   // Requesty selector because their valid

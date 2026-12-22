@@ -91,9 +91,11 @@ const REQUESTY_VARIANTS = {
     pricingModelId: "claude-opus-5-5",
     reasoningSelector: "dedicated"
   },
-  "claude-sonnet-5-5": {
-    requestyModelId: REQUESTY_ROUTE_IDS["claude-sonnet-5-5"],
-    pricingModelId: "claude-sonnet-5-5"
+  "claude-sonnet-5-6": {
+    requestyModelId: REQUESTY_ROUTE_IDS["claude-sonnet-5-6"],
+    pricingModelId: "claude-sonnet-5-6",
+    reasoningSelector: "dedicated",
+    messagesApi: true
   },
   "claude-haiku-5-5": {
     requestyModelId: REQUESTY_ROUTE_IDS["claude-haiku-5-5"],

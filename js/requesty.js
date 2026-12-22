@@ -8,6 +8,7 @@
 //
 //   - Claude Haiku 5.5 -> bedrock/claude-haiku-5-5@eu-north-1 (AWS Bedrock, EU)
 //   - Claude Opus 5.5  -> bedrock/claude-opus-5-5@eu-north-1 (AWS Bedrock, Stockholm)
+//   - Claude Sonnet 5.6 -> vertex/claude-sonnet-5-6@eu       (Google Vertex AI, EU)
 //   - GPT-6 Luna       -> azure/gpt-6-luna@swedencentral     (Azure, Sweden Central)
 //   - GPT-6.2 Sol      -> azure/gpt-6.2-sol@swedencentral    (Azure, Sweden Central)
 //   - GPT-6.1 Terra    -> azure/gpt-6.1-terra@swedencentral  (Azure, Sweden Central)
@@ -92,11 +93,12 @@ const VARIANTS = Object.freeze({
     pricingModelId: "claude-opus-5-5",
     reasoningSelector: "dedicated"
   },
-  "claude-sonnet-5-5": {
-    // Google Vertex AI, EU-resident deployment (GDPR). Confirmed model id
-    // on Requesty: vertex/claude-sonnet-5-5@eu.
-    requestyModelId: REQUESTY_ROUTE_IDS["claude-sonnet-5-5"],
-    pricingModelId: "claude-sonnet-5-5"
+  "claude-sonnet-5-6": {
+    // Vertex EU via native Messages for adaptive thinking.
+    requestyModelId: REQUESTY_ROUTE_IDS["claude-sonnet-5-6"],
+    pricingModelId: "claude-sonnet-5-6",
+    reasoningSelector: "dedicated",
+    messagesApi: true
   },
   "claude-haiku-5-5": {
     // Stockholm Bedrock entry point; EU inference may use other EU regions.
@@ -245,7 +247,7 @@ function resolveEffectiveMode() {
 }
 
 function resolveReasoningLevel(variantKey, variantConfig) {
-  // Claude Opus / Haiku 5.5, GPT-5 Nano, GPT-5.6, GPT-6 Luna / GPT-6.1 Terra / GPT-6.2 Sol,
+  // Claude Opus and Haiku 5.5, Claude Sonnet 5.6, GPT-5 Nano, GPT-5.6, GPT-6 variants,
   // Gemini 4 Carbon / Neon / Argon / Hydrogen, Gemini 3.8 Flash, DeepSeek,
   // and Mistral Large 4 use the dedicated selector.
   // Its options are hydrated for the selected model by provider-persistence.js.
@@ -256,11 +258,7 @@ function resolveReasoningLevel(variantKey, variantConfig) {
       variantKey
     );
   }
-  // All other Requesty models reuse the shared #gpt5Reasoning selector
-  // (none | low | medium | high). For Claude Sonnet 5.5, Requesty accepts
-  // reasoning_effort on its OpenAI-compatible endpoint and maps it to a
-  // thinking budget; "none" is handled in buildRequestBody by omitting the
-  // parameter. For GPT-5.5 it is the native OpenAI effort string.
+  // Other models such as GPT-5.5 reuse the shared #gpt5Reasoning selector.
   return normalizeSharedRequestyReasoning(
     getSelectValue("gpt5Reasoning", "low")
   );
@@ -470,7 +468,7 @@ function initRequestyClaudeOpus55() {
   bindGenerateNoteButton(generateNote);
 }
 
-function initRequestyClaudeSonnet55() {
+function initRequestyClaudeSonnet56() {
   bindGenerateNoteButton(generateNote);
 }
 
@@ -552,7 +550,7 @@ function initRequestyMistralLarge4() {
 
 export {
   initRequestyClaudeOpus55,
-  initRequestyClaudeSonnet55,
+  initRequestyClaudeSonnet56,
   initRequestyClaudeHaiku55,
   initRequestyGpt6Luna,
   initRequestyGpt62Sol,

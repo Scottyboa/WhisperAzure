@@ -1196,7 +1196,7 @@ const resolveRequestyEffectiveProvider = shared0["resolveRequestyEffectiveProvid
 
   // Requesty (EU router) — published endpoint rates, USD per 1M tokens.
   // claude-opus-5-5: bedrock/claude-opus-5-5@eu-north-1 rates
-  // claude-sonnet-5-5: vertex/claude-sonnet-5-5@eu rates (EU regional pricing)
+  // claude-sonnet-5-6: vertex/claude-sonnet-5-6@eu rates (EU regional pricing)
   // claude-haiku-5-5: bedrock/claude-haiku-5-5@eu-north-1 rates
   // gpt-6-luna / gpt-6.1-terra / gpt-6.2-sol: Azure Sweden Central rates from Requesty's model cards
   // gpt-5.5:         azure/gpt-5.5@swedencentral rates
@@ -1211,7 +1211,8 @@ const resolveRequestyEffectiveProvider = shared0["resolveRequestyEffectiveProvid
   // mistral-large-4:  mistral/mistral-large-4 discounted EU endpoint rates
   const REQUESTY_USD_PER_MTOK = {
     "claude-opus-5-5": { input: 4.4, output: 22.0 },
-    "claude-sonnet-5-5": { input: 2.2, output: 11.0 },
+    "claude-sonnet-5-5": { input: 2.2, output: 11.0 }, // Historical Requesty usage only.
+    "claude-sonnet-5-6": { input: 2.2, output: 11.0, cachedInput: 0.11, cacheWrite: 2.75, cacheWrite1h: 4.40 },
     "claude-haiku-5-5": { input: 0.11, output: 0.55 },
     "gpt-6.1-sol": { input: 2.4, output: 12.0 }, // Historical Requesty usage only.
     "gpt-6.2-sol": { input: 2.4, output: 12.0 },
@@ -1385,13 +1386,18 @@ const resolveRequestyEffectiveProvider = shared0["resolveRequestyEffectiveProvid
     });
   }
 
-  function estimateUsdFromRates({ rates, inputTokens, outputTokens, cachedInputTokens }) {
+  function estimateUsdFromRates({ rates, inputTokens, outputTokens, cachedInputTokens, cacheWriteTokens, cacheWrite1hTokens }) {
     const inTok = Number(inputTokens);
     const outTok = Number(outputTokens);
     if (!Number.isFinite(inTok) || !Number.isFinite(outTok)) return null;
 
     const cached = rates.cachedInput == null ? 0 : Math.min(inTok, Math.max(0, cachedInputTokens ?? 0));
-    const inputUsd = ((inTok - cached) * rates.input + cached * (rates.cachedInput ?? 0)) / 1_000_000;
+    const written = rates.cacheWrite == null ? 0 : Math.min(inTok - cached, Math.max(0, cacheWriteTokens ?? 0));
+    const writtenForHour = rates.cacheWrite1h == null ? 0 : Math.min(written, Math.max(0, cacheWrite1hTokens ?? 0));
+    const inputUsd = (
+      (inTok - cached - written) * rates.input + cached * (rates.cachedInput ?? 0) +
+      (written - writtenForHour) * (rates.cacheWrite ?? 0) + writtenForHour * (rates.cacheWrite1h ?? 0)
+    ) / 1_000_000;
     const outputUsd = (outTok / 1_000_000) * rates.output;
     return inputUsd + outputUsd;
   }
@@ -1447,6 +1453,8 @@ const resolveRequestyEffectiveProvider = shared0["resolveRequestyEffectiveProvid
         inputTokens: payload.inputTokens,
         outputTokens: payload.outputTokens,
         cachedInputTokens: payload.meta?.cachedInputTokens,
+        cacheWriteTokens: payload.meta?.cacheWriteTokens,
+        cacheWrite1hTokens: payload.meta?.cacheWrite1hTokens,
       });
       if (baseUsd == null) return null;
 
@@ -1599,10 +1607,6 @@ const resolveRequestyEffectiveProvider = shared0["resolveRequestyEffectiveProvid
       }
     }
 
-    if (totalTokens == null && inputTokens != null && outputTokens != null) {
-      totalTokens = inputTokens + outputTokens;
-    }
-
     const effectiveProviderKey = providerKey
       ? resolveUsageProviderKey(providerKey, modelId)
       : getEffectiveProviderKey();
@@ -1611,8 +1615,17 @@ const resolveRequestyEffectiveProvider = shared0["resolveRequestyEffectiveProvid
     // it into normalized metadata here so this works for both the primary and
     // secondary note generators, even when a caller does not pass it itself.
     if (isRequestyEffectiveNoteProvider(effectiveProviderKey)) {
-      const cached = toFiniteInt(usage?.prompt_tokens_details?.cached_tokens);
+      const cacheRead = toFiniteInt(usage?.cache_read_input_tokens);
+      const cacheWrite = toFiniteInt(usage?.cache_creation_input_tokens);
+      // Messages reports uncached input separately from cache reads and writes.
+      if (inputTokens != null && usage?.input_tokens != null && (cacheRead != null || cacheWrite != null)) {
+        inputTokens += (cacheRead ?? 0) + (cacheWrite ?? 0);
+      }
+      const cached = cacheRead ?? toFiniteInt(usage?.prompt_tokens_details?.cached_tokens);
       if (cached != null) outMeta.cachedInputTokens = cached;
+      if (cacheWrite != null) outMeta.cacheWriteTokens = cacheWrite;
+      const cacheWrite1h = toFiniteInt(usage?.cache_creation?.ephemeral_1h_input_tokens);
+      if (cacheWrite1h != null) outMeta.cacheWrite1hTokens = cacheWrite1h;
       const rawReportedCost = usage?.cost ?? outMeta.requestyReportedCost;
       if (rawReportedCost !== null && rawReportedCost !== undefined && rawReportedCost !== "") {
         const reportedCost = Number(rawReportedCost);
@@ -1620,6 +1633,10 @@ const resolveRequestyEffectiveProvider = shared0["resolveRequestyEffectiveProvid
           outMeta.requestyReportedCost = reportedCost;
         }
       }
+    }
+
+    if (totalTokens == null && inputTokens != null && outputTokens != null) {
+      totalTokens = inputTokens + outputTokens;
     }
 
     const effectiveModelId = modelId
@@ -5442,17 +5459,18 @@ function sanitizeModelReasoningPreferences(preferences) {
     const [provider, model, extra] = key.split(':');
     const upgradingOpenAiSol = provider === 'openai' && model === 'gpt-6-sol';
     const upgradingRequestySol = provider === 'requesty' && (model === 'gpt-6-sol' || model === 'gpt-6.1-sol');
+    const upgradingRequestySonnet = provider === 'requesty' && model === 'claude-sonnet-5-5';
     const targetModel = upgradingOpenAiSol ? normalizeOpenAiModel(model)
-      : upgradingRequestySol ? normalizeRequestyModel(model) : model;
+      : (upgradingRequestySol || upgradingRequestySonnet) ? normalizeRequestyModel(model) : model;
     const spec = extra === undefined ? modelSpec(provider, targetModel) : null;
     if (!spec) continue;
     // A saved choice for the new model takes precedence over its predecessor.
     const upgradingSol = upgradingOpenAiSol || upgradingRequestySol;
-    if (upgradingSol && Object.prototype.hasOwnProperty.call(preferences, spec.key)) continue;
+    if (targetModel !== model && Object.prototype.hasOwnProperty.call(preferences, spec.key)) continue;
     if (upgradingRequestySol && model === 'gpt-6-sol' &&
         Object.prototype.hasOwnProperty.call(preferences, 'requesty:gpt-6.1-sol')) continue;
     if (spec.options.some((option) => option.value === value)) safe[spec.key] = value;
-    else if (upgradingSol && value === 'none') safe[spec.key] = spec.fallback;
+    else if ((upgradingSol || upgradingRequestySonnet) && value === 'none') safe[spec.key] = spec.fallback;
   }
   return safe;
 }
@@ -7411,9 +7429,11 @@ const REQUESTY_VARIANTS = {
     pricingModelId: "claude-opus-5-5",
     reasoningSelector: "dedicated"
   },
-  "claude-sonnet-5-5": {
-    requestyModelId: REQUESTY_ROUTE_IDS["claude-sonnet-5-5"],
-    pricingModelId: "claude-sonnet-5-5"
+  "claude-sonnet-5-6": {
+    requestyModelId: REQUESTY_ROUTE_IDS["claude-sonnet-5-6"],
+    pricingModelId: "claude-sonnet-5-6",
+    reasoningSelector: "dedicated",
+    messagesApi: true
   },
   "claude-haiku-5-5": {
     requestyModelId: REQUESTY_ROUTE_IDS["claude-haiku-5-5"],
@@ -21585,6 +21605,7 @@ const { window, document, sessionStorage, localStorage, setTimeout, clearTimeout
 //
 //   - Claude Haiku 5.5 -> bedrock/claude-haiku-5-5@eu-north-1 (AWS Bedrock, EU)
 //   - Claude Opus 5.5  -> bedrock/claude-opus-5-5@eu-north-1 (AWS Bedrock, Stockholm)
+//   - Claude Sonnet 5.6 -> vertex/claude-sonnet-5-6@eu       (Google Vertex AI, EU)
 //   - GPT-6 Luna       -> azure/gpt-6-luna@swedencentral     (Azure, Sweden Central)
 //   - GPT-6.2 Sol      -> azure/gpt-6.2-sol@swedencentral    (Azure, Sweden Central)
 //   - GPT-6.1 Terra    -> azure/gpt-6.1-terra@swedencentral  (Azure, Sweden Central)
@@ -21664,11 +21685,12 @@ const VARIANTS = Object.freeze({
     pricingModelId: "claude-opus-5-5",
     reasoningSelector: "dedicated"
   },
-  "claude-sonnet-5-5": {
-    // Google Vertex AI, EU-resident deployment (GDPR). Confirmed model id
-    // on Requesty: vertex/claude-sonnet-5-5@eu.
-    requestyModelId: REQUESTY_ROUTE_IDS["claude-sonnet-5-5"],
-    pricingModelId: "claude-sonnet-5-5"
+  "claude-sonnet-5-6": {
+    // Vertex EU via native Messages for adaptive thinking.
+    requestyModelId: REQUESTY_ROUTE_IDS["claude-sonnet-5-6"],
+    pricingModelId: "claude-sonnet-5-6",
+    reasoningSelector: "dedicated",
+    messagesApi: true
   },
   "claude-haiku-5-5": {
     // Stockholm Bedrock entry point; EU inference may use other EU regions.
@@ -21817,7 +21839,7 @@ function resolveEffectiveMode() {
 }
 
 function resolveReasoningLevel(variantKey, variantConfig) {
-  // Claude Opus / Haiku 5.5, GPT-5 Nano, GPT-5.6, GPT-6 Luna / GPT-6.1 Terra / GPT-6.2 Sol,
+  // Claude Opus and Haiku 5.5, Claude Sonnet 5.6, GPT-5 Nano, GPT-5.6, GPT-6 variants,
   // Gemini 4 Carbon / Neon / Argon / Hydrogen, Gemini 3.8 Flash, DeepSeek,
   // and Mistral Large 4 use the dedicated selector.
   // Its options are hydrated for the selected model by provider-persistence.js.
@@ -21828,11 +21850,7 @@ function resolveReasoningLevel(variantKey, variantConfig) {
       variantKey
     );
   }
-  // All other Requesty models reuse the shared #gpt5Reasoning selector
-  // (none | low | medium | high). For Claude Sonnet 5.5, Requesty accepts
-  // reasoning_effort on its OpenAI-compatible endpoint and maps it to a
-  // thinking budget; "none" is handled in buildRequestBody by omitting the
-  // parameter. For GPT-5.5 it is the native OpenAI effort string.
+  // Other models such as GPT-5.5 reuse the shared #gpt5Reasoning selector.
   return normalizeSharedRequestyReasoning(
     getSelectValue("gpt5Reasoning", "low")
   );
@@ -22035,7 +22053,7 @@ function initRequestyClaudeOpus55() {
   bindGenerateNoteButton(generateNote);
 }
 
-function initRequestyClaudeSonnet55() {
+function initRequestyClaudeSonnet56() {
   bindGenerateNoteButton(generateNote);
 }
 
@@ -22116,7 +22134,7 @@ function initRequestyMistralLarge4() {
 }
 
 return Object.freeze(Object.defineProperties({}, {"initRequestyClaudeOpus55": { enumerable: true, get: () => initRequestyClaudeOpus55 },
-"initRequestyClaudeSonnet55": { enumerable: true, get: () => initRequestyClaudeSonnet55 },
+"initRequestyClaudeSonnet56": { enumerable: true, get: () => initRequestyClaudeSonnet56 },
 "initRequestyClaudeHaiku55": { enumerable: true, get: () => initRequestyClaudeHaiku55 },
 "initRequestyGpt6Luna": { enumerable: true, get: () => initRequestyGpt6Luna },
 "initRequestyGpt62Sol": { enumerable: true, get: () => initRequestyGpt62Sol },
