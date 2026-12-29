@@ -565,7 +565,7 @@ async function uploadToSonioxFile(wavBlob, filename, { signal } = {}, retries = 
       headers: { Authorization: `Bearer ${apiKey}` },
       body: fd,
       signal,
-    }, 30000);
+    }, 50000);
     if (!rsp.ok) {
       const error = new Error(`Soniox file upload failed: ${await rsp.text()}`);
       error.status = rsp.status;
